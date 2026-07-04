@@ -28,7 +28,7 @@ void ECSDebugSystem::Update(ThreadContext& threadContext, Vault& vault) {
         ImGui::Text("Num Entities: %d", numberOfEntities);
         ImGui::Text("Num Components: %d", numberOfComponents);
         //ImGui::Text("Num Systems: %d", SystemMetadata::numSystems);
-        ImGui::Text("Memory Used: %zu mb", vault.GetAllocator().GetUsedMemory() / (1024 * 1024));
+        ImGui::Text("Memory Used: %zu mb", vault.GetAllocator().GetUsedMemory() / (1024 * 1024) * 2 /* Active vault and Editor Vault*/);
 
         ImGui::End();
     }

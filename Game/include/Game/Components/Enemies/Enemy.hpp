@@ -10,7 +10,7 @@ DSTRUCT(Enemy, .hasMetadata = true, .isDisplayable = true) final {
     float currentHealth = 0.f;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::InputFloat("Max Health", &maxHealth);
         ImGui::Text("Current Health %f", currentHealth);
     }

@@ -80,7 +80,7 @@ DSTRUCT(Transform, .isSerializable = true, .hasMetadata = true, .isDisplayable =
     }
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::InputVec3("Location", location);
         ImGui::InputVec3("Scale", scale);
         ImGui::InputQuat("Rotation", rotation);

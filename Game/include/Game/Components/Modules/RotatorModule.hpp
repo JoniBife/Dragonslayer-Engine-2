@@ -62,7 +62,7 @@ DSTRUCT(RotatorModule, .numComponents = MAX_MODULES, .hasMetadata = true, .isDis
     }
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         //ImGui::InputFloat("Max Angular Acceleration (d/s^2)", &maxAngularAcceleration);
 //
         //ImGui::BeginDisabled();

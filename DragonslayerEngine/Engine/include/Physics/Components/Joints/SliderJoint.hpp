@@ -86,7 +86,7 @@ ENGINE_DSTRUCT(SliderJoint, .numComponents = 1024, .hasMetadata = true, .isDispl
     // NOLINTEND
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
 
     }
 #endif

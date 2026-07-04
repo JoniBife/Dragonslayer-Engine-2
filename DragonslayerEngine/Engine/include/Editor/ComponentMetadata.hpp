@@ -7,18 +7,18 @@
 #include "ECS/Entity.hpp"
 
 template<typename Component>
-concept HasDisplayFunction = requires(Component& component) {
-    { component.OnHierarchy() } -> std::same_as<void>;
+concept HasDisplayFunction = requires(Component& component, Entity entity) {
+    { component.OnHierarchy(entity) } -> std::same_as<void>;
 };
 
 #define VALIDATE_HIERARCHY_DISPLAY(Component) \
     static_assert(!IsDisplayable<Component> || \
     (std::is_default_constructible_v<Component> && HasDisplayFunction<Component>), \
-    #Component" must be default constructible and needs to implement: void OnHierarchy()");
+    #Component" must be default constructible and needs to implement: void OnHierarchy(Entity entity)");
 
 struct ComponentMetadata {
     NameString componentName; // NOTE: This implies components MUST have a name of less than 64 characters (incl null terminator)
-    bool (*onEditorUI)(void* component);
+    bool (*onEditorUI)(void* component, Entity entity);
     void (*createComponent)(class Vault& vault, Entity entity);
     void (*destroyComponent)(class Vault& vault, Entity entity);
     void* (*getComponent)(class Vault& vault, Entity entity);
@@ -37,16 +37,15 @@ public: \
     friend struct Component##MetadataInitializer; \
     /* Helper to delay name lookup of OnHierarchy from Preprocessing to Template instantiation */ \
     template<typename T = Component> \
-    void CallOnHierarchy(T* instance) { \
-        instance->OnHierarchy(); \
+    void CallOnHierarchy(T* instance, Entity entity) { \
+        instance->OnHierarchy(entity); \
     } \
-    bool OnEditorUI() { \
+    bool OnEditorUI(Entity entity) { \
         if constexpr (IsDisplayable<Component>) { \
             static bool isOpen = true; \
             ImGui::PushID(TypeHash<Component>()); \
             ImGui::SetNextItemOpen(isOpen); \
-            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_AllowOverlap; \
-            bool nodeOpen = ImGui::TreeNodeEx(#Component, flags); \
+            bool nodeOpen = ImGui::TreeNodeEx(#Component, ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_AllowOverlap); \
             ImGui::SameLine(); \
             const float buttonWidth = 30.0f; \
             const float posX = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - buttonWidth; \
@@ -57,7 +56,7 @@ public: \
             } \
             if (nodeOpen) { \
                 isOpen = true; \
-                CallOnHierarchy(this); \
+                CallOnHierarchy(this, entity); \
                 ImGui::TreePop(); \
             } else { \
                 isOpen = false; \
@@ -79,8 +78,8 @@ public: \
 #define END_METADATA_COMPONENT(Component) \
     VALIDATE_HIERARCHY_DISPLAY(Component) \
     struct Component##MetadataInitializer { \
-        FORCE_INLINE static bool OnEditorUI(void* component) { \
-            return static_cast<Component*>(component)->OnEditorUI(); \
+        FORCE_INLINE static bool OnEditorUI(void* component, Entity entity) { \
+            return static_cast<Component*>(component)->OnEditorUI(entity); \
         } \
         /* Use of template here to delay name lookup of EmplaceComponent<Component> from Preprocessing to Template instantiation */ \
         template<typename T = Component> \

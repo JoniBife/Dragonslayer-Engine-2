@@ -17,7 +17,7 @@ DSTRUCT(AirModuleVisuals, .numComponents = MAX_MODULES, .hasMetadata = true, .is
     Entity triggerEntity = ECS::InvalidEntity;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
     }
 #endif
 
@@ -32,7 +32,7 @@ DSTRUCT(AirModule, .numComponents = MAX_MODULES, .hasMetadata = true, .isDisplay
     float force = 100.f;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::InputVec3("Size", size);
         ImGui::InputFloat("Force", &force);
     }

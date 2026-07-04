@@ -86,7 +86,7 @@ ENGINE_DSTRUCT(GearJoint, .numComponents = 1024, .hasMetadata = true, .isDisplay
     // NOLINTEND
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
 
     }
 #endif

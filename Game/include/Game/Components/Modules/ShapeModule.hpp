@@ -10,7 +10,7 @@ DSTRUCT(ShapeModule, .numComponents = MAX_MODULES, .hasMetadata = true, .isDispl
     uint32 shapeType = 0;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::InputInt("ShapeType", reinterpret_cast<int*>(&shapeType));
     }
 #endif

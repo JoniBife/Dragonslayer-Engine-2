@@ -12,7 +12,7 @@ DSTRUCT(WeaponBlueprint, .numComponents = 1, .hasMetadata = true, .isDisplayable
     uint32 handleType = 0; // 0 = melee
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
     }
 #endif
 

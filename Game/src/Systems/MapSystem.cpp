@@ -13,7 +13,7 @@ void MapSystem::Start(ThreadContext& threadContext, Vault& vault) {
         return;
     }
 
-    Physics::CreatePhysicsMaterial("DebugCubeMaterial", 1.f, 1.f, 0.f);
+    Physics::CreatePhysicsMaterial("DebugCubeMaterial"_hs, 1.f, 1.f, 0.f);
 
     const Entity plane = vault.CreateEntity("Plane");
 
@@ -25,7 +25,7 @@ void MapSystem::Start(ThreadContext& threadContext, Vault& vault) {
     primitiveRenderer.primitiveType = PrimitiveType::Plane;
     primitiveRenderer.castShadow = false;
 
-    const PxMaterial& material = Physics::CreatePhysicsMaterial("GroundPlaneMaterial", 1.f, 1.f, 0.1f);
+    const PxMaterial& material = Physics::CreatePhysicsMaterial("GroundPlaneMaterial"_hs, 1.f, 1.f, 0.1f);
     StaticRigidBody& staticRigidBody = vault.EmplaceComponent<StaticRigidBody>(plane);
     staticRigidBody.AddExclusiveShape(PxPlaneGeometry(), material);
     staticRigidBody.SetCollisionGroup(1 << 5, 0xFFFFFFFF);
@@ -55,7 +55,7 @@ void MapSystem::Update(ThreadContext& threadContext, Vault& vault) {
                 transform.scale.x * .5f,
                 transform.scale.y * .5f,
                 transform.scale.z * .5f),
-                Physics::GetExistingPhysicsMaterial("DebugCubeMaterial")
+                Physics::GetExistingPhysicsMaterial("DebugCubeMaterial"_hs)
             );
             dynamicRigidBody.SetMass(RandomFloat(1000.f, 2002.f), true);
             dynamicRigidBody.SetCollisionGroup(CollisionGroup::Environment, CollisionGroup::All);

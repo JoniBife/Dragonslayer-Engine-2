@@ -8,10 +8,12 @@
 #include "Editor/EditorGlobals.hpp"
 #include "Math/MathAux.hpp"
 #include "Physics/Components/DynamicRigidBody.hpp"
+#include "Physics/Components/CharacterController.hpp"
 #include "Renderer/Camera.hpp"
 #include "Runtime/Components/PhysicsNPC.hpp"
 #include "Runtime/Components/Transform.hpp"
 #include "Runtime/Input.hpp"
+
 
 void TransformGizmosSystem::Start(ThreadContext& threadContext, Vault& vault) {
     if (!threadContext.IsMainThread()) {
@@ -145,6 +147,12 @@ void TransformGizmosSystem::Update(ThreadContext& threadContext, Vault& vault) {
         if (DynamicRigidBody* rigidBody = vault.TryGetComponent<DynamicRigidBody>(gHierarchySelection.selectedEntity)) {
             rigidBody->positionLastPhysicsUpdate = newLocation;
             rigidBody->rotationLastPhysicsUpdate = newRotation;
+        } else if (PhysicsNPC* physicsNPC = vault.TryGetComponent<PhysicsNPC>(gHierarchySelection.selectedEntity)) {
+            physicsNPC->dynamicRigidBody.positionLastPhysicsUpdate = newLocation;
+            physicsNPC->dynamicRigidBody.rotationLastPhysicsUpdate = newRotation;
+        } else if (CharacterController* characterController = vault.TryGetComponent<CharacterController>(gHierarchySelection.selectedEntity)) {
+            characterController->positionLastPhysicsUpdate = newLocation;
+            characterController->rotationLastPhysicsUpdate = newRotation;
         }
     }
 

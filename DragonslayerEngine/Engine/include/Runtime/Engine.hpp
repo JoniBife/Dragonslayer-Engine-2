@@ -1,5 +1,7 @@
 #pragma once
 
+// TODO This includes too much stuff, we should forward declare some types
+
 #include "Core/Export.hpp"
 #include "Editor/TimeScope.hpp"
 #include "Core/Log.hpp"
@@ -54,6 +56,7 @@ public:
 private:
     EngineSettings settings;
 
+    // TODO Consider if this should be wrapped in WITH_EDITOR
     // Stores the current map's entities and components
     Vault* editorVault = nullptr;
 

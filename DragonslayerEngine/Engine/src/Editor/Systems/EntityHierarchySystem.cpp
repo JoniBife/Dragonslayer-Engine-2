@@ -381,11 +381,16 @@ void EntityHierarchySystem::Update(ThreadContext& threadContext, Vault& vault) {
                 }
 
                 ImGui::TextDisabled("UID: %d", selectedEntity);
+
+                ImGui::Spacing();
                 ImGui::Separator();
+                ImGui::Spacing();
 
                 // Draw Transform first
                 if (Transform* transform = vault.TryGetComponent<Transform>(selectedEntity)) {
-                    transform->OnEditorUI();
+                    if (transform->OnEditorUI(selectedEntity)) {
+                        vault.RemoveAndSwapComponent<Transform>(selectedEntity);
+                    }
                 }
 
                 for (ComponentMetadata& componentMetadata: GetComponentsMetadata()) {
@@ -398,13 +403,17 @@ void EntityHierarchySystem::Update(ThreadContext& threadContext, Vault& vault) {
                         }
 
                         if (void* component = componentMetadata.getComponent(vault, selectedEntity)) {
-                            if (componentMetadata.onEditorUI(component))
+                            if (componentMetadata.onEditorUI(component, selectedEntity))
                             {
                                 componentMetadata.destroyComponent(vault, selectedEntity);
                             }
                         }
                     }
                 }
+
+                ImGui::Spacing();
+                ImGui::Separator();
+                ImGui::Spacing();
 
                 ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.5f, 0.5f));
 

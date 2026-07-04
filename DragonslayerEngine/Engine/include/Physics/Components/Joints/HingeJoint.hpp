@@ -86,7 +86,7 @@ ENGINE_DSTRUCT(HingeJoint, .numComponents = 1024, .hasMetadata = true, .isDispla
     // NOLINTEND
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
 
     }
 #endif

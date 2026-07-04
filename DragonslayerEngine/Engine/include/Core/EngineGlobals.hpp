@@ -34,6 +34,10 @@ extern ENGINE_API class Window* gWindow;
 // Main camera, if set to null will default to default camera defined in the renderer
 extern ENGINE_API class Camera* gCamera;
 
+// Currently used vault, if playing game represents the activeVault, else the editorVault
+// TODO Mixing both vaults might be confusing, perhaps they should be clearly separated
+extern ENGINE_API class Vault* gVault;
+
 namespace physx {
     class PxPhysics;
     class PxMaterial;

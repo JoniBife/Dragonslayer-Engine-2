@@ -14,7 +14,7 @@ DSTRUCT(FollowEntity, .numComponents = MAX_MODULES, .hasMetadata = true, .isDisp
     Entity target = ECS::InvalidEntity;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::InputVec3("Offset Location", offsetLocation);
         ImGui::InputQuat("Offset Rotation", offsetRotation);
         ImGui::Text("Entity to follow: %d", target);

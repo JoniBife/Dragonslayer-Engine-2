@@ -1,7 +1,5 @@
 #include "Runtime/Engine.hpp"
 
-#include "Runtime/Components/Transform.hpp"
-
 #include "Editor/TimeScope.hpp"
 
 #if WITH_EDITOR
@@ -16,16 +14,13 @@
 #include "Editor/Systems/TransformGizmosSystem.hpp"
 #endif
 
-#include <Core/ThreadContext.hpp>
-
-#include "Runtime/Systems/LogSystem.hpp"
-
-#include "Runtime/Components/PhysicsNPC.hpp"
-
 #include "Core/EngineGlobals.hpp"
+#include "Core/ThreadContext.hpp"
 #include "Core/Time.hpp"
 #include "Editor/Systems/PhysicsDebugSystem.hpp"
 #include "Renderer/RenderingSystem.hpp"
+#include "Runtime/Components/PhysicsNPC.hpp"
+#include "Runtime/Systems/LogSystem.hpp"
 #include "Runtime/Systems/TimeSystem.hpp"
 
 Engine::Engine(const EngineSettings& settings) :
@@ -45,6 +40,7 @@ Engine::Engine(const EngineSettings& settings) :
 {
     gEngine = this;
     gWindow = &window;
+    gVault = editorVault;
 
     // TODO Consider making this guy a global, also on release building this should not happen
     TimeCapturesManager::Initialize();
@@ -368,6 +364,7 @@ void Engine::StartGame(ThreadContext& threadContext) {
         isPlayingGame = true;
         activeVault = gGameAllocator->Allocate<Vault>(settings.vaultSettings, *gGameAllocator);
         editorVault->CopyTo(*activeVault);
+        gVault = activeVault;
     }
     threadContext.Sync();
 
@@ -424,6 +421,7 @@ void Engine::EndGame(ThreadContext& threadContext) {
         gGameAllocator->Clear();
         activeVault = nullptr;
         isPlayingGame = false;
+        gVault = editorVault;
     }
     threadContext.Sync();
 }

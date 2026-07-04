@@ -22,7 +22,7 @@ DSTRUCT(Player, .numComponents = 1, .isSerializable = true, .hasMetadata = true,
     bool isGrounded = false;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::SliderFloat("Movement Speed", &movementSpeed, 0.f, 1.f);
         ImGui::SliderFloat("Jump Speed", &jumpSpeed, 0.f, 100.f);
         ImGui::SliderFloat("Gravity Scale", &gravityScale, 0.f, 20.f);

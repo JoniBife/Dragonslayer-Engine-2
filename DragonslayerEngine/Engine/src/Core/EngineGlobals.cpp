@@ -5,7 +5,7 @@
 #include <Core/Assert.hpp>
 #include <Core/ThreadContext.hpp>
 
-Engine * gEngine = nullptr;
+Engine* gEngine = nullptr;
 
 Time gTime;
 
@@ -30,6 +30,8 @@ uint32 gNumThreads = 0;
 Window* gWindow = nullptr;
 
 Camera* gCamera = nullptr;
+
+Vault* gVault = nullptr;
 
 physx::PxPhysics* gPhysics = nullptr;
 

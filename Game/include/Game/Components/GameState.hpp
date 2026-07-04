@@ -10,7 +10,7 @@ DSTRUCT(GameState, .numComponents = 1, .isSerializable = true, .hasMetadata = tr
     bool isBuildingWeapon = false;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         if (ImGui::Checkbox("Is Building Weapon", &isBuildingWeapon)) {
             updatedIsBuildingWeapon = true;
         }

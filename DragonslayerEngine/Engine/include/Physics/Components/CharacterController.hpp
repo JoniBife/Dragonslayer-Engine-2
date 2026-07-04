@@ -2,15 +2,14 @@
 
 #include <PxPhysics.h>
 #include <PxPhysicsAPI.h>
-#include <characterkinematic/PxController.h>
 #include <characterkinematic/PxCapsuleController.h>
+#include <characterkinematic/PxController.h>
 #include <characterkinematic/PxControllerManager.h>
 
 #include "Core/Containers/ArrayHelper.hpp"
 #include "Core/EngineGlobals.hpp"
 #include "Core/Time.hpp"
 #include "ECS/Component.hpp"
-#include "Math/MathAux.hpp"
 #include "Math/Quat.hpp"
 #include "Math/Vec3.hpp"
 #include "Physics/PhysicsCommon.hpp"
@@ -244,7 +243,7 @@ ENGINE_DSTRUCT(CharacterController, .numComponents = 4, .isSerializable = true, 
     }
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::Checkbox("Interpolate Transform", &interpolateTransform);
         if (controller) {
             PxCapsuleController* capsule = static_cast<PxCapsuleController*>(controller);

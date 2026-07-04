@@ -219,7 +219,7 @@ private:
     PhysXErrorCallback errorCallback;
 
     PxMaterial* defaultMaterial = nullptr;
-    HashMap<NameString, PxMaterial*, FreeListAllocator> materials;
+    HashMap<uint32, PxMaterial*, FreeListAllocator> materials;
 
 public:
     explicit PhysicsSystem(const PhysicsSettings& settings);
@@ -237,12 +237,12 @@ public:
     void DestroyPhysicsScene();
 
     const PxMaterial& CreatePhysicsMaterial(
-        const NameString& name,
+        uint32 materialID,
         float staticFriction,
         float dynamicFriction,
         float restitution);
 
-    const PxMaterial& GetExistingMaterial(const NameString& name);
+    const PxMaterial& GetExistingMaterial(uint32 materialID);
 
 #if WITH_EDITOR
     void ShowStats() const;

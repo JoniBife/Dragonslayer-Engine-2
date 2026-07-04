@@ -554,19 +554,19 @@ void PhysicsSystem::DestroyPhysicsScene() {
 }
 
 const PxMaterial& PhysicsSystem::CreatePhysicsMaterial(
-    const NameString& name,
+    uint32 materialID,
     float staticFriction,
     float dynamicFriction,
     float restitution) {
-    ASSERT(!materials.Contains(name));
+    ASSERT(!materials.Contains(materialID));
     PxMaterial* newMaterial = physics->createMaterial(staticFriction, dynamicFriction, restitution);
-    materials.Emplace(name, newMaterial);
+    materials.Emplace(materialID, newMaterial);
     return *newMaterial;
 }
 
-const PxMaterial& PhysicsSystem::GetExistingMaterial(const NameString& name) {
-    ASSERT(materials.Contains(name));
-    return *materials[name];
+const PxMaterial& PhysicsSystem::GetExistingMaterial(uint32 materialID) {
+    ASSERT(materials.Contains(materialID));
+    return *materials[materialID];
 }
 
 #if WITH_EDITOR

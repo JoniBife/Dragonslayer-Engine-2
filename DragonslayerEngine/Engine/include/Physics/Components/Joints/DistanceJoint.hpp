@@ -86,7 +86,7 @@ ENGINE_DSTRUCT(DistanceJoint, .numComponents = 1024, .hasMetadata = true, .isDis
     // NOLINTEND
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
 
     }
 #endif

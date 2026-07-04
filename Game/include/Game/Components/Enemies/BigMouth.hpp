@@ -12,7 +12,7 @@ DSTRUCT(BigMouth, .hasMetadata = true, .isDisplayable = true) final {
     float nextAttackTime = 0.f;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::InputFloat("Max Speed", &maxSpeed);
         ImGui::InputFloat("Acceleration", &acceleration);
     }

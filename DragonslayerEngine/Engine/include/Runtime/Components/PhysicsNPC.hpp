@@ -39,13 +39,13 @@ DSTRUCT(PhysicsNPC, .hasMetadata = true, .isDisplayable = true) final {
     }
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         {
             static bool isOpen = true;
             ImGui::SetNextItemOpen(isOpen);
             if (ImGui::TreeNodeEx("Transform", ImGuiTreeNodeFlags_Framed)) {
                 isOpen = true;
-                transform.OnHierarchy();
+                transform.OnHierarchy(entity);
                 ImGui::TreePop();
             } else {
                 isOpen = false;
@@ -56,7 +56,7 @@ DSTRUCT(PhysicsNPC, .hasMetadata = true, .isDisplayable = true) final {
             ImGui::SetNextItemOpen(isOpen);
             if (ImGui::TreeNodeEx("DynamicRigidBody", ImGuiTreeNodeFlags_Framed)) {
                 isOpen = true;
-                dynamicRigidBody.OnHierarchy();
+                dynamicRigidBody.OnHierarchy(entity);
                 ImGui::TreePop();
             } else {
                 isOpen = false;
@@ -67,7 +67,7 @@ DSTRUCT(PhysicsNPC, .hasMetadata = true, .isDisplayable = true) final {
             ImGui::SetNextItemOpen(isOpen);
             if (ImGui::TreeNodeEx("PrimitiveRenderer", ImGuiTreeNodeFlags_Framed)) {
                 isOpen = true;
-                primitiveRenderer.OnHierarchy();
+                primitiveRenderer.OnHierarchy(entity);
                 ImGui::TreePop();
             } else {
                 isOpen = false;

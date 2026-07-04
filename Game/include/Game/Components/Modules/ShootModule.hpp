@@ -18,7 +18,7 @@ DSTRUCT(ShootModule, .numComponents = MAX_MODULES, .hasMetadata = true, .isDispl
     }
 
 #if WITH_EDITOR
-    void OnHierarchy(){
+    void OnHierarchy(Entity entity){
         ImGui::InputFloat("Shoot Force", &force);
         ImGui::InputFloat("Shoot Interval", &rate);
     }

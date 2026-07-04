@@ -12,19 +12,18 @@
 #include "Runtime/Engine.hpp"
 #include "Core/EngineGlobals.hpp"
 
-
 const PxMaterial& Physics::CreatePhysicsMaterial(
-    const NameString& name,
+    uint32 materialID,
     float staticFriction,
     float dynamicFriction,
     float restitution) {
     ASSERT(gEngine);
-    return gEngine->GetEngineSystem<PhysicsSystem>().CreatePhysicsMaterial(name, staticFriction, dynamicFriction, restitution);
+    return gEngine->GetEngineSystem<PhysicsSystem>().CreatePhysicsMaterial(materialID, staticFriction, dynamicFriction, restitution);
 }
 
-const PxMaterial& Physics::GetExistingPhysicsMaterial(const NameString& name) {
+const PxMaterial& Physics::GetExistingPhysicsMaterial(uint32 materialID) {
     ASSERT(gEngine);
-    return gEngine->GetEngineSystem<PhysicsSystem>().GetExistingMaterial(name);
+    return gEngine->GetEngineSystem<PhysicsSystem>().GetExistingMaterial(materialID);
 }
 
 bool Physics::RayCast(const Vec3& origin, const Vec3& unitDirection, float maxDistance, RayCastHit& outHit, uint32 collisionGroup) {

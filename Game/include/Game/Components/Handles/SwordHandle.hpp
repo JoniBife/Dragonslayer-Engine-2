@@ -13,7 +13,7 @@ DSTRUCT(SwordHandle, .numComponents = 1, .hasMetadata = true, .isDisplayable = t
     bool activatedThisSwing = false;
 
 #if WITH_EDITOR
-    void OnHierarchy(){
+    void OnHierarchy(Entity entity){
         ImGui::InputFloat("Swing Duration (s)", &swingDuration);
     }
 #endif

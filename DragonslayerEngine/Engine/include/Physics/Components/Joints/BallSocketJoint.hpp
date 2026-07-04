@@ -88,7 +88,7 @@ ENGINE_DSTRUCT(BallSocketJoint, .numComponents = 1024,.hasMetadata = true, .isDi
     // NOLINTEND
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
 
     }
 #endif

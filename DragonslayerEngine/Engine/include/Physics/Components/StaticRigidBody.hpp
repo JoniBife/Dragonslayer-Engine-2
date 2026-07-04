@@ -93,9 +93,11 @@ ENGINE_DSTRUCT(StaticRigidBody, .isSerializable = true, .hasMetadata = true, .is
     }
 
     // Adds shared shape
-    FORCE_INLINE bool AddShape(PxShape& shape) {
+    // Removed for now since it does not bring obvious advantages
+    // and complicates editor setup
+    /*FORCE_INLINE bool AddShape(PxShape& shape) {
         return body->attachShape(shape);
-    }
+    }*/
 
     FORCE_INLINE bool SetCollisionGroup(uint32 collisionGroup, uint32 collidesWith, bool triggerOnCollision = false) {
         const uint32 numShapes = body->getNbShapes();
@@ -180,7 +182,7 @@ ENGINE_DSTRUCT(StaticRigidBody, .isSerializable = true, .hasMetadata = true, .is
     }
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::BeginDisabled();
         ImGui::Checkbox("Add To Scene Manually", &addManually);
         ImGui::EndDisabled();

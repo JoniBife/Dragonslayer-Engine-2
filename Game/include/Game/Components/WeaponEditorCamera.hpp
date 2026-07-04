@@ -17,7 +17,7 @@ public:
 	float minSpeed = 60.f;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::InputFloat("Min FOV: ", &minFov);
         ImGui::InputFloat("Max FOV: ", &maxFov);
         ImGui::TextDisabled("Current FOV: %f", camera.GetFov());

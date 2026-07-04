@@ -53,7 +53,7 @@ DSTRUCT(PrimitiveRenderer, .isSerializable = true, .hasMetadata = true, .isDispl
     }
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         int type = static_cast<int>(primitiveType);
         if (ImGui::Combo("PrimitiveType", &type, primitiveTypes, helper::GetCountOf(primitiveTypes))) {
             primitiveType = static_cast<PrimitiveType>(type);

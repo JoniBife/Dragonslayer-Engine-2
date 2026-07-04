@@ -9,7 +9,7 @@ DSTRUCT(ShootV4Handle, .numComponents = 1, .hasMetadata = true, .isDisplayable =
     float animationDuration = .3f;
 
 #if WITH_EDITOR
-    void OnHierarchy(){
+    void OnHierarchy(Entity entity){
         ImGui::InputFloat("Animation Duration (s)", &animationDuration);
     }
 #endif

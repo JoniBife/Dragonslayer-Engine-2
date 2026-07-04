@@ -14,7 +14,7 @@ DSTRUCT(WeaponRuntime, .numComponents = 1, .hasMetadata = true, .isDisplayable =
     HandleType handleType = HandleType::ShootV1;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
 
     }
 #endif

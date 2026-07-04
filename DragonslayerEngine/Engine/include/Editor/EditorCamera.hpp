@@ -53,7 +53,7 @@ public:
 	void Move(float elapsedTime);
 
 #if WITH_EDITOR
-	void OnHierarchy() {
+	void OnHierarchy(Entity entity) {
 	    constexpr float minMovementSpeed = 10.f;
 	    constexpr float maxMovementSpeed = 1000.0f;
 	    ImGui::SliderScalar("Movement Speed", ImGuiDataType_Float, &movementSpeed, &minMovementSpeed, &maxMovementSpeed);

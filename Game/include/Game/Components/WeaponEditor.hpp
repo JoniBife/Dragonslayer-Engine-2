@@ -96,7 +96,7 @@ DSTRUCT(WeaponEditor, .numComponents = 1, .hasMetadata = true, .isDisplayable = 
 
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::Text("Selected Module: %d", selectedModuleType);
         ImGui::Text("NumModules: %d", numModules);
     }

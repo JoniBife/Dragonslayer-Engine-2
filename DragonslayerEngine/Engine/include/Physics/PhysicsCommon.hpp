@@ -83,12 +83,12 @@ struct ENGINE_API RayCastHit {
 
 namespace Physics {
     ENGINE_API const PxMaterial& CreatePhysicsMaterial(
-        const NameString& name,
+        uint32 materialID,
         float staticFriction,
         float dynamicFriction,
         float restitution);
 
-    NO_DISCARD ENGINE_API const PxMaterial& GetExistingPhysicsMaterial(const NameString& name);
+    NO_DISCARD ENGINE_API const PxMaterial& GetExistingPhysicsMaterial(uint32 materialID);
 
     ENGINE_API bool RayCast(const Vec3& origin, const Vec3& unitDirection, float maxDistance, RayCastHit& outHit, uint32 collisionGroup = 0xFFFFFFFF);
 
@@ -98,7 +98,7 @@ namespace Physics {
 
     // Writes a single PxShape (geometry, localPose, sim+query filter data, raw shape flags).
     // Supports sphere/box/capsule/plane; asserts on unsupported geometry types.
-    // Materials are NOT serialized — DeserializeAndAttachShape uses gDefaultPhysicsMaterial.
+    // Materials are NOT serialized, DeserializeAndAttachShape uses gDefaultPhysicsMaterial.
     ENGINE_API void SerializeShape(VaultFile& file, const PxShape& shape);
 
     // Reads one shape record and attaches it to `actor` as an exclusive shape.

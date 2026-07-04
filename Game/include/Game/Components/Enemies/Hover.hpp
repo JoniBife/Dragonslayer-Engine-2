@@ -18,7 +18,7 @@ DSTRUCT(Hover, .hasMetadata = true, .isDisplayable = true) final {
     float nextChangeHoverHeight = 0.f;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::InputFloat("Max Speed", &maxSpeed);
         ImGui::InputFloat("Acceleration", &acceleration);
         ImGui::InputFloat("Hover Height", &hoverHeight);

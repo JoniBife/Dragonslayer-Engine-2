@@ -204,10 +204,12 @@ ENGINE_DSTRUCT(DynamicRigidBody, .isSerializable = true, .hasMetadata = true, .i
     }
 
     // Adds shared shape
-    FORCE_INLINE bool AddShape(PxShape& shape, const PxTransform& localPose = PxTransform(PxIdentity)) {
+    // Removed for now since it does not bring obvious advantages
+    // and complicates editor setup
+    /*FORCE_INLINE bool AddShape(PxShape& shape, const PxTransform& localPose = PxTransform(PxIdentity)) {
         shape.setLocalPose(localPose);
         return body->attachShape(shape);
-    }
+    }*/
 
     FORCE_INLINE bool SetCollisionGroup(uint32 collisionGroup, uint32 collidesWith, bool triggerOnCollision = false) {
         const uint32 numShapes = body->getNbShapes();
@@ -364,7 +366,7 @@ ENGINE_DSTRUCT(DynamicRigidBody, .isSerializable = true, .hasMetadata = true, .i
     }
 
 #if WITH_EDITOR
-    void OnHierarchy();
+    void OnHierarchy(Entity entity);
 #endif
 
 }; END_DSTRUCT(DynamicRigidBody)

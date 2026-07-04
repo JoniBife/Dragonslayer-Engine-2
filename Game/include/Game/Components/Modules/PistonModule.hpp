@@ -15,7 +15,7 @@ DSTRUCT(PistonModule, .numComponents = MAX_MODULES, .hasMetadata = true, .isDisp
     float pushTime = 0.f;
 
 #if WITH_EDITOR
-    void OnHierarchy(){
+    void OnHierarchy(Entity entity){
         ImGui::InputFloat("Push Distance", &pushDistance);
         ImGui::InputFloat("Push Duration", &pushDuration);
         ImGui::BeginDisabled();

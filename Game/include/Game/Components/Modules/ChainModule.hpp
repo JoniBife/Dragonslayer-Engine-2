@@ -11,7 +11,7 @@ DSTRUCT(ChainModule, .numComponents = MAX_MODULES, .hasMetadata = true, .isDispl
     float length = 1.f;
 
 #if WITH_EDITOR
-    void OnHierarchy() {
+    void OnHierarchy(Entity entity) {
         ImGui::InputFloat("Length", &length);
     }
 #endif
