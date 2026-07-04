@@ -35,7 +35,7 @@ extern ENGINE_API class Window* gWindow;
 extern ENGINE_API class Camera* gCamera;
 
 // Currently used vault, if playing game represents the activeVault, else the editorVault
-// TODO Mixing both vaults might be confusing, perhaps they should be clearly separated
+// TODO @Review Mixing both vaults might be confusing, perhaps they should be clearly separated
 extern ENGINE_API class Vault* gVault;
 
 namespace physx {

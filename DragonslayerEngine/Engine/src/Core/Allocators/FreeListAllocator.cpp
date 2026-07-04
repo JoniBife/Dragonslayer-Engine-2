@@ -141,7 +141,7 @@ uint8* FreeListAllocator::Reallocate(uint8* blockAddress, size_t newSize) {
                     return blockAddress;
                 }
 
-                // TODO Using this alignmentOf assumes the original allocation address is the blockAddress
+                // TODO @Review Using this alignmentOf assumes the original allocation address is the blockAddress
                 // however if the programmer decides to call reallocate with allocAddress + something
                 // The alignment will not be the same and this will incorrectly allocate a new block
                 // So, solution should be storing the original allocation alignment in the node!
@@ -193,7 +193,7 @@ bool FreeListAllocator::TryExtend(uint8* blockAddress, size_t newSize) {
 }
 
 void FreeListAllocator::Free() {
-    // TODO This completely destroys the allocator, it should probably be renamed destroy
+    // TODO @Refactor This completely destroys the allocator, it should probably be renamed destroy
     if (parentAllocator.Exists()) {
         parentAllocator.Free(baseAddress);
     } else {
@@ -211,7 +211,7 @@ void FreeListAllocator::Free(uint8* blockAddress) {
         if (blockAddress >= addressAfterNode && blockAddress < addressAfterNode + currNode->size) {
 
             if (currNode->isFree) {
-                //TODO Consider if this is really necessary
+                //TODO @Review Consider if this is really necessary
                 FAIL("Double free!");
                 return;
             }
@@ -245,7 +245,7 @@ void FreeListAllocator::Free(uint8* blockAddress) {
 
 void FreeListAllocator::Clear() {
 
-    // TODO Reassigning head is likely unnecessary, since we will never remove it
+    // TODO @Perf Reassigning head is likely unnecessary, since we will never remove it
     head = reinterpret_cast<Node*>(AlignUp(reinterpret_cast<uint64>(baseAddress), alignof(Node)));
 
     const size_t padding = reinterpret_cast<uint8*>(head) - baseAddress;

@@ -28,9 +28,9 @@ struct ComponentCallbacks {
  * - Only one Component per Entity
  * - Does not grow, memory gets allocated up front
  * - Remove swaps therefore it can break references
- * TODO Consider adding remove that does not swap
+ * TODO @Feature Consider adding remove that does not swap
  */
-class ENGINE_API FixedComponentPool /*: TODO public NotCopyable */ {
+class ENGINE_API FixedComponentPool /*: TODO @Fix public NotCopyable */ {
 
 private:
     LinearAllocator* allocator;
@@ -39,7 +39,7 @@ private:
     uint32* entitiesToComponentIdx;
     uint8* componentEntityPairs; // Stored Contiguously
 
-    // TODO Consider switching all these types to uint32
+    // TODO @Perf Consider switching all these types to uint32
     size_t componentSize;
     size_t componentEntityPairSize;
     size_t componentEntityPairAlignment;
@@ -172,9 +172,9 @@ struct ENGINE_API VaultSettings {
  * A Vault is the storage where ECS related data is stored
  * - Entity IDs get re-used
  * - Each Entity can only have one Component of each type
- * TODO Decide how the validation should be made (Either fallbacks, only asserts or hybrid??)
- * TODO Come to a CONSISTENT decision on the whole get/tryget etc.. topic
- * TODO Future improvement: We can potentially speed up component look-up by switching component ID
+ * TODO @Review Decide how the validation should be made (Either fallbacks, only asserts or hybrid??)
+ * TODO @Review Come to a CONSISTENT decision on the whole get/tryget etc.. topic
+ * TODO @Perf Future improvement: We can potentially speed up component look-up by switching component ID
  * from a typehash to an incremented id that is automatically defined by component macros (DSTRUCT etc...)
  * Because its incremented it can serve as a simple index to an array instead of relying an on an hashmap!
  */
@@ -196,7 +196,7 @@ private:
     // The only remaining gaps are unavoidable since they come from the memory alignment of the components.
     LinearAllocator allocator;
 
-    // TODO Replace this array by a single contiguous one
+    // TODO @Perf Replace this array by a single contiguous one
     Array<Array<ComponentID, LinearAllocator>, LinearAllocator> componentsPerEntity;
     HashMap<ComponentID, FixedComponentPool, LinearAllocator, true> componentPoolsMap;
     HashMap<ComponentID, ComponentCallbacks, LinearAllocator, true> componentCallbacks;

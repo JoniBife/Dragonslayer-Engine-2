@@ -14,7 +14,7 @@
 #include "Core/Log.hpp"
 #include "Core/Containers/Array.hpp"
 
-// TODO Is this really necessary after glfw and why??
+// TODO @Refactor Is this really necessary after glfw and why??
 #if DS_PLATFORM_WINDOWS
     #undef APIENTRY // defined in GLFW
 #endif
@@ -80,7 +80,7 @@ Window::Window(const WindowSettings& windowSettings, FreeListAllocator& parentAl
         exit(EXIT_FAILURE);
     }
 
-    // TODO Decide how we handle the starting resolution
+    // TODO @Review Decide how we handle the starting resolution
     //GLFWmonitor* monitor = glfwGetPrimaryMonitor();
     //float contentScale = 1.0f;
     //
@@ -109,7 +109,7 @@ Window::Window(const WindowSettings& windowSettings, FreeListAllocator& parentAl
 
     state.width = windowSettings.width;
     state.height = windowSettings.height;
-    state.isFocused = true; // TODO Does a window start focused??
+    state.isFocused = true; // TODO @Review Does a window start focused??
 
     glfwState.windowState = &state;
 
@@ -117,7 +117,7 @@ Window::Window(const WindowSettings& windowSettings, FreeListAllocator& parentAl
 
     glfwSetWindowSizeCallback(window, GLFWWindowSizeCallBack);
     glfwSetWindowFocusCallback(window, GLFWWindowFocusCallback);
-    // TODO Add other window callbacks for stuff like monitor change, DPI change etc...
+    // TODO @Feature Add other window callbacks for stuff like monitor change, DPI change etc...
 
     //HWND hwnd = glfwGetWin32Window(window); // Get the native Win32 handle
     //BOOL useDarkMode = TRUE;

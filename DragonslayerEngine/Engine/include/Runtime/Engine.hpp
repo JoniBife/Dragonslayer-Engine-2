@@ -1,6 +1,6 @@
 #pragma once
 
-// TODO This includes too much stuff, we should forward declare some types
+// TODO @Refactor This includes too much stuff, we should forward declare some types
 
 #include "Core/Export.hpp"
 #include "Editor/TimeScope.hpp"
@@ -56,7 +56,7 @@ public:
 private:
     EngineSettings settings;
 
-    // TODO Consider if this should be wrapped in WITH_EDITOR
+    // TODO @Review Consider if this should be wrapped in WITH_EDITOR
     // Stores the current map's entities and components
     Vault* editorVault = nullptr;
 
@@ -64,7 +64,7 @@ private:
     // On play the editor vault is copied over to the active. On stop the active is reset.
     Vault* activeVault = nullptr;
 
-    // TODO Consider switching to InlineArray
+    // TODO @Perf Consider switching to InlineArray
     Array<System*, FreeListAllocator> engineSystems;
     HashMap<SystemID, void*, FreeListAllocator, true> realEngineSystems;
 
@@ -150,7 +150,7 @@ public:
     }
 #endif
 
-    // TODO These should not be part of the public API
+    // TODO @Refactor These should not be part of the public API
     void Start(struct ThreadContext& threadContext);
     bool Update(ThreadContext& threadContext);
     void End(ThreadContext& threadContext);

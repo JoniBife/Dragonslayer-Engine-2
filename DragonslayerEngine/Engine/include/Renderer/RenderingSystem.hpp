@@ -30,7 +30,7 @@
 #include "RendererCore.hpp"
 #include "FrameGraph/FrameGraph.hpp"
 
-// TODO Don't include everything!
+// TODO @Refactor Don't include everything!
 // Include everything for demo purposes
 struct NRIInterface
     : public nri::CoreInterface,
@@ -84,15 +84,15 @@ struct RendererSettings {
 };
 
 /**
- * TODO Revisit projection matrix and view matrix
+ * TODO @Review Revisit projection matrix and view matrix
  * Currently its mixing opengl and D3D12 conventions including depth
  * As well as the type of matrices, currently mine are rowmajor
  * The whole camera topic is a mess right now
  *
- * TODO Some resources are tracked separately (e.g. command buffer)
+ * TODO @Review Some resources are tracked separately (e.g. command buffer)
  * To avoid leaks we should track them globally, e.g. list of all buffers, textures etc...
  *
- * TODO Global textures and buffers should be imported to framegraph automatically when created
+ * TODO @Refactor Global textures and buffers should be imported to framegraph automatically when created
  * thus we could create our own texture creation function to help!
  */
 class ENGINE_API RenderingSystem final {

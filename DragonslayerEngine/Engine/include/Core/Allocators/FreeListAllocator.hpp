@@ -21,9 +21,9 @@ enum class FreeListStrategy : uint8  {
  * - Memory DOES not get freed on destruction (Free needs to be called explicitly)
  * - Currently uses a very simple linked list implementation
  * - Depending on alignment there may be padding between the head node and the baseAddress (that is ok!)
- * TODO Add boundaries checks (e.g. if aligning is going being the allocator's memory limits)
- * TODO Consider adding optional threadsafety
- * TODO Should it be copyable?
+ * TODO @Fix Add boundaries checks (e.g. if aligning is going being the allocator's memory limits)
+ * TODO @Feature Consider adding optional threadsafety
+ * TODO @Review Should it be copyable?
  */
 class ENGINE_API FreeListAllocator final : public NotCopyable {
 
@@ -63,7 +63,7 @@ public:
         *head = { nullptr, size - (sizeof(Node) + paddingFromAlignment), true };
     }
 
-    // TODO Decide if we add a destructor
+    // TODO @Review Decide if we add a destructor
     //~FreeListAllocator() = delete;
 
     NO_DISCARD uint8* Allocate(size_t size, size_t alignment = alignof(std::max_align_t));

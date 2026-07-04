@@ -4,7 +4,7 @@
 #include "Core/Types.hpp"
 #include "Core/Macros.hpp"
 
-// TODO Decide what todo with ENGINE_API since its missing here
+// TODO @Review Decide what todo with ENGINE_API since its missing here
 
 // Every operation directly maps to an OS-Level API call
 #if DS_PLATFORM_WINDOWS
@@ -25,7 +25,7 @@ class FileInterface {
 
 public:
 
-    // TODO Flags
+    // TODO @Feature Flags
     FORCE_INLINE static Implementation OpenOrCreate(const char* path) {
         return Implementation::OpenFile(path);
     }

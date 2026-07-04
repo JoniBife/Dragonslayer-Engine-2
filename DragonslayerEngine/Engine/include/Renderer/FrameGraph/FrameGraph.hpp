@@ -148,9 +148,9 @@ struct PassDesc {
 
     Array<TextureAttachmentDesc, FreeListAllocator> colorAttachments;
     TextureAttachmentDesc depthAttachment;
-    bool hasDepthAttachment = false; // TODO Consider implementing optional type
+    bool hasDepthAttachment = false; // TODO @Review Consider implementing optional type
 
-    // TODO Replace with something else that is not an std::function
+    // TODO @Perf Replace with something else that is not an std::function
     std::function<void(nri::CommandBuffer&, const nri::RenderingDesc&)> execute;
 
     Array<CompiledTextureBarrier, FreeListAllocator> compiledTextureBarriers;
@@ -179,7 +179,7 @@ struct PassDesc {
  *   the same.
  */
 struct TextureRegistryEntry {
-    NameString name; // TODO Should probably not be included in the release build
+    NameString name; // TODO @Refactor Should probably not be included in the release build
     nri::Texture* texture = nullptr;
     TextureViews views;
     nri::AccessLayoutStage initialState = {};
@@ -189,7 +189,7 @@ struct TextureRegistryEntry {
 };
 
 struct BufferRegistryEntry {
-    NameString name; // TODO Should probably not be included in the release build
+    NameString name; // TODO @Refactor Should probably not be included in the release build
     nri::Buffer* buffer = nullptr;
     BufferViews views;
     nri::AccessStage initialState = {};
@@ -255,7 +255,7 @@ public:
         nri::AccessStage initialState,
         nri::AccessStage finalState = {});
 
-    // TODO Temp resources
+    // TODO @Feature Temp resources
     // TextureHandle CreateTempTexture(const NameString& name, const nri::TextureDesc& desc, const TextureViews& views);
     // BufferHandle CreateTempBuffer(const NameString& name, const nri::BufferDesc& desc, const BufferViews& views);
 

@@ -16,14 +16,14 @@
 using SetImGuiStateFunc = void (*)(const ImGui::State&);
 #endif
 
-/* TODO The whole hot reloading logic should not exists in the shipped build
+/* TODO @Refactor The whole hot reloading logic should not exists in the shipped build
  * Especially because it means we are duplicating the game code
  */
 struct GameEntryPoint {
     char libraryPath[16] = "Game.dll";
     char tempLibraryPath[16] = "GameTemp.dll";
 
-    // TODO Wrap handle and lastWriteTime in IFDEF for each OS (or switch to better types)
+    // TODO @Feature Wrap handle and lastWriteTime in IFDEF for each OS (or switch to better types)
 
 #if DS_PLATFORM_WINDOWS
     HMODULE handle = nullptr; // The shared library handle

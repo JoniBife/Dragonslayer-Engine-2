@@ -28,7 +28,7 @@
     #error Unsupported CPU architecture
 #endif
 
-// TODO Determine SIMD Instruction set
+// TODO @Perf Determine SIMD Instruction set
 
 // Determine compiler
 #define DS_COMPILER_MSVC  0

@@ -29,8 +29,8 @@ struct ENGINE_API WindowSettings {
 
 /*
  * Simple GLFW Window wrapper, handles setup and destruction
- * TODO Reconsider window destruction in destructor
- * TODO Decide what to do with monitor data (DPI, resolution etc..)
+ * TODO @Review Reconsider window destruction in destructor
+ * TODO @Review Decide what to do with monitor data (DPI, resolution etc..)
  */
 class ENGINE_API Window final : public NotCopyable {
 

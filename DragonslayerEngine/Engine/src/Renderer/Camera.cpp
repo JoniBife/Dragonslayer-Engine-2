@@ -26,7 +26,7 @@ void Camera::Update() {
         view = Mat4::LookAt(position, position + forward, up);
         // projection = ortho(-5.0f, 5.0f, -5.0f, 5.0f, 0.1f, 30.0f);
 
-        // TODO We don't need to update this every frame while moving the camera only once!
+        // TODO @Perf We don't need to update this every frame while moving the camera only once!
         projection = Mat4::Perspective(DegreesToRadians(fov), viewportWidth / viewportHeight, zNear, zFar);
     } else {
         wasDirtyRecently = false;
@@ -86,7 +86,7 @@ void Camera::SetFarPlane(float farPlane)
 
 void Camera::SetFov(float fov)
 {
-	// TODO Check range of fov
+	// TODO @Review Check range of fov
 	ASSERT(fov > 0);
 	dirty = true;
 	this->fov = fov;

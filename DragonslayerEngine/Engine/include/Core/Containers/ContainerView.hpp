@@ -9,9 +9,9 @@
  * Does NOT copy the elements
  * Supports range-based for loops
  * Guarantees contiguous memory access on for loops
- * TODO CLEANUP!
- * TODO Instead of numElements store a start and end to be able to create views for segments of a container
- * TODO Instead of storing the elements and numElement store a ref to the actual container and then call its functions
+ * TODO @Refactor CLEANUP!
+ * TODO @Review Instead of numElements store a start and end to be able to create views for segments of a container
+ * TODO @Review Instead of storing the elements and numElement store a ref to the actual container and then call its functions
  */
 template <typename ElementType>
 class ContainerView {

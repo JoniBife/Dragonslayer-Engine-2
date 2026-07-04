@@ -14,7 +14,7 @@
 /*
  * Linear allocator
  * - Memory DOES not get freed on destruction (Free needs to be called explicitly)
- * TODO Should it be copyable?
+ * TODO @Review Should it be copyable?
  */
 class ENGINE_API LinearAllocator final : public NotCopyable {
 
@@ -37,7 +37,7 @@ public:
         ASSERT(size > 0);
     }
 
-    // TODO Decide if we add a destructor
+    // TODO @Review Decide if we add a destructor
     //~LinearAllocator() = delete;
 
     NO_DISCARD uint8* Allocate(size_t size, size_t alignment = alignof(std::max_align_t));

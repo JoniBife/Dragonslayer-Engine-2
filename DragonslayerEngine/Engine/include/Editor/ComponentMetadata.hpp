@@ -25,8 +25,8 @@ struct ComponentMetadata {
     struct ComponentFlags (*getComponentFlags)();
 };
 
-// TODO Figure out how this can be moved to editor globals
-// TODO Figure out a way of passing the MAX_COMPONENTS instead of 1024
+// TODO @Review Figure out how this can be moved to editor globals
+// TODO @Review Figure out a way of passing the MAX_COMPONENTS instead of 1024
 // Declared as a function instead of variable because c++ standard does not guarantee
 // construction order across translation units, with a static variable inside a function
 // we can enforce the initialization when the function gets called the first time

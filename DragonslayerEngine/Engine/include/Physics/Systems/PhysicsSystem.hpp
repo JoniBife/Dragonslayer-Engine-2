@@ -15,7 +15,7 @@
 
 using namespace physx;
 
-// TODO - Limit coordinates ( PxSceneDesc::sanityBounds)
+// TODO @Feature - Limit coordinates ( PxSceneDesc::sanityBounds)
 //
 class PhysXAllocator final : public PxAllocatorCallback
 {
@@ -93,7 +93,7 @@ public:
 
         if(errorCode)
         {
-            char logString[MAX_LOG_LENGTH]; // TODO This was 1024 by default
+            char logString[MAX_LOG_LENGTH]; // TODO @Refactor This was 1024 by default
             sprintf(logString, "[PHYSX] %s (%d) : %s : %s\n", file, line, errorCode, message);
 
             Log::Any(logType, logString);
@@ -137,7 +137,7 @@ static FORCE_INLINE PxFilterFlags PhysXFilterShader(
 class PhysXSimulationCallback : public PxSimulationEventCallback {
 
 public:
-    // TODO Replace by a better thread-safe data structure, perhaps we can simply use thread local data since this
+    // TODO @Refactor Replace by a better thread-safe data structure, perhaps we can simply use thread local data since this
     // is a MPSC (Multiple Producer Single Consumer) problem
     SpinLock collisionEventsLock;
     SpinLock triggerEventsLock;
@@ -191,7 +191,7 @@ struct PhysicsSettings {
 };
 
 /*
- * TODO Memory is not being 100% reset on stop (i.e. Play -> Stop)
+ * TODO @Fix Memory is not being 100% reset on stop (i.e. Play -> Stop)
  */
 class PhysicsSystem final {
 
@@ -202,7 +202,7 @@ private:
 
     FreeListAllocator allocator;
     uint8* scratchBuffer;
-    PhysXAllocator physXAllocator; // TODO Consider switching to a better allocator, perhaps Stack
+    PhysXAllocator physXAllocator; // TODO @Perf Consider switching to a better allocator, perhaps Stack
     //PxDefaultAllocator defaultAllocator;
 
     PxPhysics* physics = nullptr;

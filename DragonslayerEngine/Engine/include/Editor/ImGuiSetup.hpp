@@ -219,7 +219,7 @@ static void SetEditorUIStyle(ImGuiStyle& style) {
 
 static void ScaleEditorUI(ImGuiStyle& style) {
 
-    // DPI Scaling (TODO Consider doing this whenever scaling changes in monitor)
+    // DPI Scaling (TODO @Refactor Consider doing this whenever scaling changes in monitor)
     GLFWmonitor* monitor = glfwGetPrimaryMonitor();
     Vec2 contentScale;
     glfwGetMonitorContentScale(monitor, &contentScale.x, &contentScale.y);

@@ -18,6 +18,6 @@
         </Expand>
     </Type>
 
-    <!-- TODO Add Freelist allocator -->
+    <!-- TODO @Feature Add Freelist allocator -->
 
 </AutoVisualizer>

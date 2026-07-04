@@ -241,7 +241,7 @@ Entity Vault::CreateEntity() {
         freeEntities.RemoveLast();
     } else {
 
-        // TODO Is assert the right move here?
+        // TODO @Review Is assert the right move here?
         ASSERT(lastEntity != ECS::InvalidEntity, "Cannot create more Entities!");
         newEntity = lastEntity;
         ++lastEntity;
@@ -357,7 +357,7 @@ bool Vault::Serialize(VaultFile& file) {
     uint32 numEntities = 0;
     for (Entity entity : GetAllEntities()) {
 
-        // TODO Only serialize if entity is serializable
+        // TODO @Fix Only serialize if entity is serializable
         //EntityState& entityState = entitiesStates[entity - 1];
 
         success &= file.Write(entity);
@@ -527,7 +527,7 @@ void Vault::CreateComponentPools() {
     // This is creating pools for components that might not even be in use
     // Generally this is okay unless we have a ridiculous amount of components
     // which is not the case.
-    // TODO Consider separating pools per map
+    // TODO @Review Consider separating pools per map
     for (ComponentConstructionData& componentConstructionData: GetComponentsConstructionData()) {
         CreateComponentPool(componentConstructionData);
     }
@@ -553,7 +553,7 @@ bool Vault::DestroyEntitiesWithComponent(ComponentID componentID) {
 
     FixedComponentPool& componentPool = GetComponentPool(componentID);
 
-    // TODO Optimize, we could rely on component pool clear instead to clear the target component pool
+    // TODO @Perf Optimize, we could rely on component pool clear instead to clear the target component pool
 
     const uint32 numEntities = componentPool.GetNumComponentEntityPairs();
 
@@ -596,7 +596,7 @@ uint8* Vault::CreateComponent(Entity entity, ComponentID componentID) {
 
 bool Vault::RemoveAndSwapComponent(Entity entity, ComponentID componentID) {
 
-    // TODO Should this validation be in?
+    // TODO @Review Should this validation be in?
     if (!IsEntityValid(entity)) {
         FAIL("Cannot remove component from an invalid Entity!");
         return false;
@@ -626,7 +626,7 @@ bool Vault::RemoveAndSwapComponent(Entity entity, ComponentID componentID) {
 
 bool Vault::RemoveAndSwapComponentAt(Entity entity, size_t index, ComponentID componentID) {
 
-    // TODO Should this validation be in?
+    // TODO @Review Should this validation be in?
     if (!IsEntityValid(entity)) {
         FAIL("Cannot remove component from an invalid Entity!");
         return false;
@@ -652,7 +652,7 @@ bool Vault::RemoveAndSwapComponentAt(Entity entity, size_t index, ComponentID co
 
 bool Vault::HasComponent(Entity entity, ComponentID componentID) const {
 
-    // TODO Should this validation be in?
+    // TODO @Review Should this validation be in?
     if (!IsEntityValid(entity)) {
         FAIL("Cannot check for component on an invalid Entity!");
         return false;
@@ -669,7 +669,7 @@ bool Vault::HasComponent(Entity entity, ComponentID componentID) const {
 
 uint8* Vault::TryGetComponent(Entity entity, size_t& index, ComponentID componentID) {
 
-    // TODO Should this validation be in?
+    // TODO @Review Should this validation be in?
     if (!IsEntityValid(entity)) {
         //FAIL("Cannot get component from an invalid Entity!");
         return nullptr;
@@ -694,7 +694,7 @@ uint8* Vault::TryGetComponent(Entity entity, size_t& index, ComponentID componen
 
 uint8* Vault::TryGetOrCreateComponent(Entity entity, ComponentID componentID, bool& created) {
 
-    // TODO Should this validation be in?
+    // TODO @Review Should this validation be in?
     if (!IsEntityValid(entity)) {
         FAIL("Cannot get component from an invalid Entity!");
         return nullptr;

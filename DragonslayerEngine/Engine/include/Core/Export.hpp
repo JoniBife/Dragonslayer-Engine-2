@@ -15,7 +15,7 @@
             #if DS_COMPILER_GCC
                 // Prevents an issue with GCC attribute parsing (see https://gcc.gnu.org/bugzilla/show_bug.cgi?id=69585)
                 // Taken directly from Jolt
-                // TODO Reconsider if this is really necessary since its fixed in recent versions of GCC
+                // TODO @Refactor Reconsider if this is really necessary since its fixed in recent versions of GCC
                 #define ENGINE_API_GCC_BUG_WORKAROUND [[gnu::visibility("default")]]
             #endif
         #endif

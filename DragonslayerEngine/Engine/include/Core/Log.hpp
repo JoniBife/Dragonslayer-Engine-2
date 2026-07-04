@@ -24,7 +24,7 @@ struct LogEntry {
 
 /**
  * Dead-simple thread-safe Logging system
- * - TODO Refactor this, switch to per-thread log entries!
+ * - TODO @Refactor Refactor this, switch to per-thread log entries!
  */
 class ENGINE_API Log final : public NotCopyable {
 
@@ -38,7 +38,7 @@ private:
 
 public:
     explicit Log(class FreeListAllocator& parentAllocator);
-    ~Log() = default; // TODO Consider outputting all remaining logs on destruction!
+    ~Log() = default; // TODO @Feature Consider outputting all remaining logs on destruction!
 
     static void Info(const LogString& text);
     static void Warning(const LogString& text);

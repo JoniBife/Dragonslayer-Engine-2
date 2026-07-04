@@ -11,7 +11,7 @@
 #include "Core/Assert.hpp"
 #endif
 
-// TODO Replace with custom type, we don't need a completion function
+// TODO @Refactor Replace with custom type, we don't need a completion function
 using Barrier = std::barrier<>;
 
 struct Range {
@@ -26,7 +26,7 @@ struct SyncSite {
 
 /**
  * Represents what is available per-thread within the context of a thread group
- * TODO The debug syncSites should be behind a macro that is not WITH_EDITOR
+ * TODO @Refactor The debug syncSites should be behind a macro that is not WITH_EDITOR
  */
 struct ThreadContext {
     FreeListAllocator& allocator;

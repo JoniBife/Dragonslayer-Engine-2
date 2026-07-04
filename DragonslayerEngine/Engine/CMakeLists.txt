@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.31)
 
 project(Engine)
 
-# TODO Missing cmake things
+# TODO @Feature Missing cmake things
 # - Remove ImGui in non-editor builds!
 # - Proper explicit compiler options
 # - Disabling any editor-only option from release buildings!
@@ -239,7 +239,7 @@ set(SHADERMAKE_GENERAL_ARGS
     --flatten
     --stripReflection
     --WX
-    --sRegShift 0 --bRegShift 32 --uRegShift 64 --tRegShift 128 # TODO: must be in sync with "VK_BINDING_OFFSETS"
+    --sRegShift 0 --bRegShift 32 --uRegShift 64 --tRegShift 128 # TODO @Review: must be in sync with "VK_BINDING_OFFSETS"
     --sourceDir "${SHADERS_PATH}"
     --ignoreConfigDir
     -c "${SHADERS_PATH}/Shaders.cfg"
@@ -270,7 +270,7 @@ add_custom_target(Shaders ALL
     VERBATIM
 )
 
-# TODO Remove this hack!
+# TODO @Refactor Remove this hack!
 # Check if the compiler is Clang
 # if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 #     target_compile_options(NRI PRIVATE -Wno-error)

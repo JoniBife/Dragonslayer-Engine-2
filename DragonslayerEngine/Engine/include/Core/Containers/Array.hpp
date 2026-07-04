@@ -15,12 +15,12 @@
 
 /**
  * Array container (similar to std::vector)
- * TODO Decide the growth strategy (exponential, linear, etc..)
- * TODO Revisit how growth works, currently we just allocate again, move and free previous
+ * TODO @Review Decide the growth strategy (exponential, linear, etc..)
+ * TODO @Perf Revisit how growth works, currently we just allocate again, move and free previous
  * we could have a smart reallocate that checks if the allocator has enough space ahead and this way
  * we don't have to move the elements just extend the allocation
  * - Only supports types that have a move constructor or are trivially movable
- * TODO Consider add constexpr initialization list for use with inline array
+ * TODO @Refactor Consider add constexpr initialization list for use with inline array
  */
 template<typename ElementType, typename Allocator>
 class Array {
@@ -34,7 +34,7 @@ protected:
 public:
     Array(uint32 initialCapacity, Allocator* allocator) : allocator(allocator), size(0), capacity(initialCapacity)
     {
-        // TODO We should probably round the capacity to a value that is more appropriate
+        // TODO @Perf We should probably round the capacity to a value that is more appropriate
         ASSERT(initialCapacity > 0);
         ASSERT(allocator != nullptr);
         elements = reinterpret_cast<ElementType*>(allocator->Allocate(sizeof(ElementType) * capacity, alignof(ElementType)));
@@ -43,7 +43,7 @@ public:
     template<typename... Args>
     Array(uint32 size, Allocator* allocator, Args&&... args) : allocator(allocator), size(size), capacity(size)
     {
-        // TODO We should probably round the capacity to a value that is more appropriate
+        // TODO @Perf We should probably round the capacity to a value that is more appropriate
 
         ASSERT(size > 0);
         ASSERT(allocator != nullptr);
@@ -217,7 +217,7 @@ public:
 
     bool RemoveAt(uint32 index) {
 
-        // TODO Should we assert here?
+        // TODO @Review Should we assert here?
 
         if (index >= size) {
             return false;
@@ -234,7 +234,7 @@ public:
         if constexpr (std::is_trivially_copyable_v<ElementType>) {
             if (index < size) {
                 memmove(&elements[index], &elements[index + 1], sizeof(ElementType) * (size - index));
-                // TODO Should we maybe memset to 0 here?
+                // TODO @Review Should we maybe memset to 0 here?
             }
         } else {
             for (uint32 i = index; i < size; ++i) {
@@ -260,7 +260,7 @@ public:
 
     bool RemoveAndSwapAt(uint32 index) {
 
-        // TODO Should we assert here?
+        // TODO @Review Should we assert here?
 
         if (index >= size) {
             return false;

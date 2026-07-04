@@ -9,7 +9,7 @@ static bool onlyWarnings = false;
 
 void OutputLogSystem::Update(ThreadContext& threadContext, Vault& vault) {
 
-    // TODO Its missing Thread Index as part of the output!
+    // TODO @Feature Its missing Thread Index as part of the output!
 
     if (!threadContext.IsMainThread()) {
         return;

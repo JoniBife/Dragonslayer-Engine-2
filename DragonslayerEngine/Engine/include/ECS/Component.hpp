@@ -2,17 +2,17 @@
 
 #include <concepts>
 
-#include "Core/Containers/Array.hpp" // TODO Maybe forward declare here?
+#include "Core/Containers/Array.hpp" // TODO @Refactor Maybe forward declare here?
 #include "Core/IO/BufferedFile.hpp"
 #include "Core/Types.hpp"
 #include "Entity.hpp"
 
-constexpr uint32 MAX_COMPONENT_TYPES = 1024; // TODO Should be defined by the engine
+constexpr uint32 MAX_COMPONENT_TYPES = 1024; // TODO @Review Should be defined by the engine
 
 using ComponentID = uint32;
 
 struct ComponentFlags {
-    size_t numComponents = 0; // TODO Consider switching to uint32, size_t is super large!
+    size_t numComponents = 0; // TODO @Perf Consider switching to uint32, size_t is super large!
     bool isSerializable : 1 = false;
     bool hasMetadata : 1 = false;
     bool isDisplayable : 1 = false;
@@ -164,7 +164,7 @@ struct ComponentConstructionData {
     size_t entityOffset;
     size_t numComponents; // Zero means use max possible which is max entities
     bool isSerializable;
-    // TODO Consider adding storage type (.e.g FixedPool, Singleton, perhaps dynamic ?)
+    // TODO @Review Consider adding storage type (.e.g FixedPool, Singleton, perhaps dynamic ?)
 };
 
 // Declared as a function instead of variable because c++ standard does not guarantee

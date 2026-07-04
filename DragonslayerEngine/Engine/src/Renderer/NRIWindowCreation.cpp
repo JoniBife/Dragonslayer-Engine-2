@@ -26,7 +26,7 @@ nri::Window CreateNRIWindow(GLFWwindow* glfwWindow) {
     window.x11.window = glfwGetX11Window(glfwWindow);
 #endif
 
-    // TODO Support other platforms
+    // TODO @Feature Support other platforms
     /*#elif (NRIF_PLATFORM == NRIF_COCOA)
         out->metal.caMetalLayer = GetMetalLayer(glfwWindow);
     #elif (NRIF_PLATFORM == NRIF_WAYLAND)

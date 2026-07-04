@@ -15,12 +15,12 @@ static constexpr bool OutputAssert(const char* expression, const char* file, uns
     //    Log::Error(messageBuffer);
     //}
 //
-    // TODO Implement message properly!
+    // TODO @Feature Implement message properly!
 
     return true;
 }
 
-// TODO Remove from shipping builds!
+// TODO @Refactor Remove from shipping builds!
 // Triggers breakpoint if the expression is false and outputs file, line and an optional message to the console
 #define ASSERT(expression, ...) \
     do { \

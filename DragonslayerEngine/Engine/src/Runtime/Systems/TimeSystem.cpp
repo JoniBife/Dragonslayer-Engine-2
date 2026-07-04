@@ -1,6 +1,6 @@
 #include "Runtime/Systems/TimeSystem.hpp"
 
-#include <algorithm> // TODO For clamp, replace with my own implementation
+#include <algorithm> // TODO @Refactor For clamp, replace with my own implementation
 #include <Core/ThreadContext.hpp>
 
 #include "Core/EngineGlobals.hpp"
@@ -39,7 +39,7 @@ void TimeSystem::Update(ThreadContext &threadContext, Vault &vault) {
         // Calculate how much time has passed since the last render
         float worldDeltaTime = clockDeltaTime + time.residualDeltaTime;
 
-        // TODO Decide if clamp stays, it will extrapolate which might be good!
+        // TODO @Review Decide if clamp stays, it will extrapolate which might be good!
         time.physicsUpdateInterpolationFactor = std::clamp(worldDeltaTime / (time.physicsUpdateFrequency), 0.f, 1.f);
 
         if (worldDeltaTime < time.physicsUpdateFrequency) {

@@ -42,7 +42,7 @@ Engine::Engine(const EngineSettings& settings) :
     gWindow = &window;
     gVault = editorVault;
 
-    // TODO Consider making this guy a global, also on release building this should not happen
+    // TODO @Review Consider making this guy a global, also on release building this should not happen
     TimeCapturesManager::Initialize();
 
     AddEngineSystem<TimeSystem>();
@@ -64,8 +64,8 @@ Engine::Engine(const EngineSettings& settings) :
 }
 
 Engine::~Engine() {
-    // TODO Maybe?
-    // TODO Destroy rest of resources
+    // TODO @Feature Maybe?
+    // TODO @Feature Destroy rest of resources
 
     // Destroy engine systems that own resources living in separate DLLs while
     // those DLLs are still loaded. RenderingSystem owns the NRI device; its

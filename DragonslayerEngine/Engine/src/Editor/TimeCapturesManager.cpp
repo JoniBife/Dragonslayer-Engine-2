@@ -12,7 +12,7 @@ TimeCapturesManager::TimeCapturesManager() : capturesPerThread(gNumThreads, gGlo
 }
 
 void TimeCapturesManager::Initialize() {
-    ASSERT(GetThreadContext().IsMainThread()); // TODO For now only main thread can set this!
+    ASSERT(GetThreadContext().IsMainThread()); // TODO @Feature For now only main thread can set this!
     ASSERT(instance == nullptr);
     instance = gGlobalAllocator->Allocate<TimeCapturesManager>();
 }
@@ -53,11 +53,11 @@ void TimeCapturesManager::ClearThreadCaptures() {
 }
 
 void TimeCapturesManager::SetSmoothingFactor(float newSmoothingFactor) {
-    ASSERT(GetThreadContext().IsMainThread()); // TODO For now only main thread can set this!
+    ASSERT(GetThreadContext().IsMainThread()); // TODO @Feature For now only main thread can set this!
     smoothingFactor = std::clamp(newSmoothingFactor, 0.f, 1.f);
 }
 
 float TimeCapturesManager::GetSmoothingFactor() const {
-    ASSERT(GetThreadContext().IsMainThread()); // TODO For now only main thread can set this!
+    ASSERT(GetThreadContext().IsMainThread()); // TODO @Feature For now only main thread can set this!
     return smoothingFactor;
 }

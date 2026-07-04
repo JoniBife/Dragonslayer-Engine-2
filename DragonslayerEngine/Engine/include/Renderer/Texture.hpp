@@ -105,9 +105,9 @@ struct Texture {
     }
 
     void GetSubresource(nri::TextureSubresourceUploadDesc& subresource, uint32_t mipIndex, uint32_t arrayIndex = 0) const {
-        // TODO: 3D images are not supported, "subresource.slices" needs to be allocated to store pointers to all slices of the current mipmap
+        // TODO @Feature: 3D images are not supported, "subresource.slices" needs to be allocated to store pointers to all slices of the current mipmap
         ASSERT(GetDepth() == 1);
-        (void)(arrayIndex); // TODO: unused
+        (void)(arrayIndex); // TODO @Feature: unused
 
         detexTexture* mip = ToMip(mips[mipIndex]);
 
@@ -159,7 +159,7 @@ static void PostProcessTexture(FreeListAllocator* allocator, const PathString& n
     texture.height = (uint16_t)dTexture[0]->height;
     texture.mipNum = (uint8_t)mipNum;
 
-    // TODO: detex doesn't support cubemaps and 3D textures
+    // TODO @Feature: detex doesn't support cubemaps and 3D textures
     texture.layerNum = 1;
     texture.depth = 1;
 
@@ -193,7 +193,7 @@ static void PostProcessTexture(FreeListAllocator* allocator, const PathString& n
 
         if (lastMip->format != DETEX_PIXEL_FORMAT_RGBA8) {
             Array<uint8, FreeListAllocator> image = Array<uint8, FreeListAllocator>(lastMip->width * lastMip->height * detexGetPixelSize(DETEX_PIXEL_FORMAT_RGBA8), allocator);
-            // TODO this is not resizing
+            // TODO @Fix this is not resizing
             detexDecompressTextureLinear(lastMip, image.GetData(), DETEX_PIXEL_FORMAT_RGBA8);
             rgba8 =image.GetData();
         }

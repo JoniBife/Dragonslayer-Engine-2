@@ -4,13 +4,13 @@
 #include "Math/Vec3.hpp"
 
 /*
- * TODO Update this camera class, this is extremely outdated! Function names etc..
+ * TODO @Refactor Update this camera class, this is extremely outdated! Function names etc..
  */
 class ENGINE_API Camera final {
 
 protected:
 	Mat4 view;
-	Mat4 projection; // TODO Create a projection class
+	Mat4 projection; // TODO @Review Create a projection class
 
 	Vec3 position = { 0.0f, 3.0f, 10.0f }; // eye
 	Vec3 forward = { 0.0f, 0.0f, -1.0f};

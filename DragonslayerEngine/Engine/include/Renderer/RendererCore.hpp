@@ -171,7 +171,7 @@ static bool LoadFileBytes(const PathString& path, Array<uint8, Allocator>& data)
         return false;
     }
 
-    // TODO The file can technically be larger than 32bits, very unlikely tho! (Would need to be larger than 4gb)
+    // TODO @Review The file can technically be larger than 32bits, very unlikely tho! (Would need to be larger than 4gb)
     const uint32 fileSize32bits = static_cast<uint32>(fileSize);
 
     data.EmplaceMany(fileSize);
@@ -208,7 +208,7 @@ static void* NRIReallocate(void* userArg, void* memory, size_t size, size_t alig
 #if UseCustomAllocator
     ScopeLock scopeLock(lock);
     FreeListAllocator* allocator = static_cast<FreeListAllocator*>(userArg);
-    uint8* allocation = allocator->Reallocate(static_cast<uint8*>(memory), size /* TODO Missing alignment*/);
+    uint8* allocation = allocator->Reallocate(static_cast<uint8*>(memory), size /* TODO @Fix Missing alignment*/);
     return allocation;
 #else
     return Realloc(memory, size, size);
@@ -218,7 +218,7 @@ static void* NRIReallocate(void* userArg, void* memory, size_t size, size_t alig
 static void NRIFree(void* userArg, void* memory) {
 
     if (memory == nullptr) {
-        return; // TODO Apparently this is how its handled in the C / C++ standard and NRI relies on it :(
+        return; // TODO @Review Apparently this is how its handled in the C / C++ standard and NRI relies on it :(
     }
 
 #if UseCustomAllocator
@@ -261,7 +261,7 @@ static void NRIAbortExecution(void* userArg) {
     std::abort();
 }
 
-// TODO Move some of these to a separate helper file
+// TODO @Refactor Move some of these to a separate helper file
 namespace helper {
     template <typename T, typename A>
     constexpr T Align(T x, A alignment) {

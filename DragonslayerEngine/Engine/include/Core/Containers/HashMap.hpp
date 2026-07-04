@@ -17,11 +17,11 @@
  * - Uses open addressing with Robin Hood hashing strategy
  * - Grows when load factor > 0.85
  * - Assumes keys and values are trivially movable or implement move constructor
- * TODO Add const iterator
- * TODO Revisit API, its definitely missing stuff like [] for example
- * TODO Revisit as the current probing logic could be improved
- * TODO Revisit the hash function
- * TODO Implement copy stuff
+ * TODO @Feature Add const iterator
+ * TODO @Review Revisit API, its definitely missing stuff like [] for example
+ * TODO @Perf Revisit as the current probing logic could be improved
+ * TODO @Perf Revisit the hash function
+ * TODO @Feature Implement copy stuff
  */
 template<typename KeyType, typename ElementType, typename Allocator, bool KeyIsHash = false>
 class HashMap {
@@ -203,7 +203,7 @@ public:
             }
         }
 
-        // TODO This memset can probably be avoided
+        // TODO @Perf This memset can probably be avoided
         // if we go into the previous condition, where we can set the occupied to flag to false directly
         memset(data, 0, stride * capacity);
         size = 0;
@@ -237,7 +237,7 @@ public:
     ElementType& Emplace(const KeyType& key, Args&&... args) {
         // New element gets moved to insert
         ElementType newElement = ElementType(std::forward<Args>(args)...);
-        // TODO Consider if we should assert when returned element is null
+        // TODO @Review Consider if we should assert when returned element is null
         return *InsertInternal(key, newElement);
     }
 
@@ -287,7 +287,7 @@ public:
 
     NO_DISCARD bool Contains(const KeyType& key) const
     {
-        // TODO This function is currently almost identical to Find,
+        // TODO @Refactor This function is currently almost identical to Find,
         // So consider calling find instead and check for nullptr
 
         uint32 hash = ComputeHash(key);
@@ -577,7 +577,7 @@ public:
     NO_DISCARD ConstIterator cend() const { return ConstIterator(*this, capacity); }
 };
 
-/* TODO
+/* TODO @Feature
 template<uint32 ElementSize, size_t Alignment, uint32 Size>
 using InlineHashMapAllocator = InlineLinearAllocator<ElementSize * Size, Alignment>;
 

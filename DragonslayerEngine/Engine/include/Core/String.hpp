@@ -11,8 +11,8 @@
  * Basic Fixed Sized String
  * - No heap allocations
  * - Constexpr support
- * TODO Define exactly how the size and the null terminator relate, is it included, is it not?
- * TODO Complete API
+ * TODO @Review Define exactly how the size and the null terminator relate, is it included, is it not?
+ * TODO @Feature Complete API
  */
 template<uint32 MaxCharacters>
 class InlineString {
@@ -47,7 +47,7 @@ public:
 
     NO_DISCARD constexpr bool Contains(const std::string_view substring) const {
 
-        if (substring.empty()) // TODO Should we return true in this case?
+        if (substring.empty()) // TODO @Review Should we return true in this case?
             return true;
 
         if (substring.size() > size)
@@ -238,7 +238,7 @@ private:
 
     constexpr void AssignFloat(double value, uint32 precision = 6) {
 
-        // TODO Refactor this function!
+        // TODO @Refactor Refactor this function!
 
         char buffer[MaxCharacters];
         uint32 pos = 0;
@@ -250,7 +250,7 @@ private:
         }
 
         // Handle special cases manually
-        if (std::isnan(value)) { // TODO Not constexpr
+        if (std::isnan(value)) { // TODO @Refactor Not constexpr
             buffer[pos++] = 'N'; buffer[pos++] = 'a'; buffer[pos++] = 'N';
             size = pos;
             for (uint32 i = 0; i < size; ++i) data[i] = buffer[i];
@@ -258,7 +258,7 @@ private:
             return;
         }
 
-        if (std::isinf(value)) { // TODO Not constexpr
+        if (std::isinf(value)) { // TODO @Refactor Not constexpr
             buffer[pos++] = 'I'; buffer[pos++] = 'n'; buffer[pos++] = 'f';
             size = pos;
             for (uint32 i = 0; i < size; ++i) data[i] = buffer[i];
@@ -303,7 +303,7 @@ private:
     template<typename T>
     constexpr void AssignInteger(T value) {
 
-        // TODO Refactor this function!
+        // TODO @Refactor Refactor this function!
 
         static_assert(std::is_integral_v<T>, "Integral type required");
 

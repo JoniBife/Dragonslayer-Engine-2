@@ -137,7 +137,7 @@ BufferHandle FrameGraph::ImportBuffer(
     return BufferHandle(buffers.GetSize());
 }
 
-// TODO This validation should only happen when validation is enabled
+// TODO @Perf This validation should only happen when validation is enabled
 static bool IsTextureAccessUnique(const Array<TextureAccessDesc, FreeListAllocator>& accesses, TextureHandle textureHandle) {
     for (const TextureAccessDesc& access : accesses) {
         if (access.textureHandle == textureHandle) {
@@ -147,7 +147,7 @@ static bool IsTextureAccessUnique(const Array<TextureAccessDesc, FreeListAllocat
     return true;
 }
 
-// TODO This validation should only happen when validation is enabled
+// TODO @Perf This validation should only happen when validation is enabled
 static bool IsBufferAccessUnique(const Array<BufferAccessDesc, FreeListAllocator>& accesses, BufferHandle bufferHandle) {
     for (const BufferAccessDesc& access : accesses) {
         if (access.bufferHandle == bufferHandle) {
@@ -446,9 +446,9 @@ void FrameGraph::ExecutePass(nri::CommandBuffer& commandBuffer, const PassDesc& 
             renderingDesc.depth = depthAttachmentDesc;
         }
 
-        // TODO Stencil
+        // TODO @Feature Stencil
 
-        // TODO Consider if this should be placed automatically or not
+        // TODO @Review Consider if this should be placed automatically or not
         //NRI.CmdBeginRendering(commandBuffer, renderingDesc);
     }
 
@@ -474,7 +474,7 @@ void FrameGraph::RecordPasses(
 
         PerThreadQueueFrames& passThreadContext = perPassThreadContexts[threadContext.index];
 
-        // TODO Switch to a nicer heuristic to determine how many passes each thread will take
+        // TODO @Perf Switch to a nicer heuristic to determine how many passes each thread will take
         // perhaps the number should not be equal among all but instead be based on some workload
         // metric
         Range passRange = threadContext.UniformRange(passes.GetSize());

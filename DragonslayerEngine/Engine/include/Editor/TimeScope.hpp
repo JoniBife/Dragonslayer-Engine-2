@@ -1,6 +1,6 @@
 #pragma once
 
-// TODO Move out of editor!
+// TODO @Refactor Move out of editor!
 
 #include <chrono>
 
@@ -21,7 +21,7 @@
 
 
 /*
- * TODO Improvement: We can grab things like function/method name
+ * TODO @Refactor Improvement: We can grab things like function/method name
  */
 class TimeScope final : public NotCopyable {
 

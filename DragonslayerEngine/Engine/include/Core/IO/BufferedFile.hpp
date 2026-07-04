@@ -17,7 +17,7 @@ class BufferedFile : public FileInterface<BufferedFile<Allocator>> {
 
 private:
     // Once buffer reaches max size we grow by this much
-    // TODO Give more thought to the size of the chunk
+    // TODO @Perf Give more thought to the size of the chunk
     static constexpr int64 GROW_CHUNK = Kb(256);
 
     // Arbitrary size to ensure that no files start growing out of control

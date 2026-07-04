@@ -6,20 +6,20 @@
 #include "Math/Quat.hpp"
 #include "Math/Vec3.hpp"
 
-// TODO Create standalone transform math type and make this component use that instead!
+// TODO @Review Create standalone transform math type and make this component use that instead!
 
 DSTRUCT(Transform, .isSerializable = true, .hasMetadata = true, .isDisplayable = true) final {
 
     GENERATE_DSTRUCT_BODY(Transform)
 
-    // TODO Rotation should come first larger size!
+    // TODO @Perf Rotation should come first larger size!
 
     Vec3 location = Vec3::ZERO;
     Vec3 scale = Vec3::ONE;
     Quat rotation = Quat::IDENTITY;
 
     //explicit Transform(const PxTransform& pxTransform) : location(ToDS(pxTransform.p)), rotation(ToDS(pxTransform.q)) {}
-    // TODO Implement bunch of constructors so this type can be more easily created
+    // TODO @Feature Implement bunch of constructors so this type can be more easily created
 
     /*Transform& operator=(const physx::PxTransform& pxTransform) {
         location = ToDS(pxTransform.p);

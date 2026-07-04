@@ -349,7 +349,7 @@ void EntityHierarchySystem::Update(ThreadContext& threadContext, Vault& vault) {
             // Display entities in root directory
             DisplayEntities(vault, textFilter, entitiesInRootDir.GetData(), entitiesInRootDir.GetSize());
 
-            // TODO Fix this hack
+            // TODO @Refactor Fix this hack
             // Without it the scroll bar does not scroll as further down as it should leaving some elements invisible
             // Only happens when entity has a lot of components
             ImGui::Dummy(ImVec2(0.0f, 200.0f));
@@ -457,7 +457,7 @@ void EntityHierarchySystem::Update(ThreadContext& threadContext, Vault& vault) {
                 }
 
 
-                // TODO Fix this hack
+                // TODO @Refactor Fix this hack
                 // Without it the scroll bar does not scroll as further down as it should leaving some elements invisible
                 // Only happens when entity has a lot of components
                 ImGui::Dummy(ImVec2(0.0f, 200.0f));

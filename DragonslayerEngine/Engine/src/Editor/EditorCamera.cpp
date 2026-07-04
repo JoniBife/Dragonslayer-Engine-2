@@ -87,7 +87,7 @@ bool EditorCamera::Drag(float elapsedTime, const Vec2& currMousePosition)
         Vec3 cameraRight = Cross(forward, up).Normalize();
         Vec3 cameraUp = Cross(cameraRight, forward).Normalize();
 
-        // TODO Improve the way the cursor follows the drag motion, currently
+        // TODO @Refactor Improve the way the cursor follows the drag motion, currently
         // if the drag is too quick the cursor will not follow correctly
 
         camera.SetPosition(camera.GetPosition() - cameraRight * mouseMovement.x * elapsedTime * dragSpeed
