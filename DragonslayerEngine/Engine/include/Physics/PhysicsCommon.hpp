@@ -99,9 +99,9 @@ namespace Physics {
     // Writes a single PxShape (geometry, localPose, sim+query filter data, raw shape flags).
     // Supports sphere/box/capsule/plane; asserts on unsupported geometry types.
     // Materials are NOT serialized, DeserializeAndAttachShape uses gDefaultPhysicsMaterial.
-    ENGINE_API void SerializeShape(VaultFile& file, const PxShape& shape);
+    ENGINE_API void SerializeShape(AssetFile& file, const PxShape& shape);
 
     // Reads one shape record and attaches it to `actor` as an exclusive shape.
     // Re-applies stored localPose and filter data after attaching shape.
-    ENGINE_API void DeserializeAndAttachShape(VaultFile& file, PxRigidActor& actor);
+    ENGINE_API void DeserializeAndAttachShape(AssetFile& file, PxRigidActor& actor);
 }

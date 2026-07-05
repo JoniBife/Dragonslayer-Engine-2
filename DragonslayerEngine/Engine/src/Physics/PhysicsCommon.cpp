@@ -55,7 +55,7 @@ bool Physics::RayCast(const Vec3& origin, const Vec3& unitDirection, float maxDi
     return gPhysicsScene->raycast(ToPX(origin), ToPX(unitDirection), maxDistance, hit, PxHitFlag::eDEFAULT, queryFilterData);
 }
 
-void Physics::SerializeShape(VaultFile& file, const PxShape& shape) {
+void Physics::SerializeShape(AssetFile& file, const PxShape& shape) {
     const PxGeometry& geometry = shape.getGeometry();
     const uint8 geomType = static_cast<uint8>(geometry.getType());
     file.Write(geomType);
@@ -112,7 +112,7 @@ void Physics::SerializeShape(VaultFile& file, const PxShape& shape) {
     file.Write(rawFlags);
 }
 
-void Physics::DeserializeAndAttachShape(VaultFile& file, PxRigidActor& actor) {
+void Physics::DeserializeAndAttachShape(AssetFile& file, PxRigidActor& actor) {
     uint8 geomType = 0;
     file.Read(geomType);
 

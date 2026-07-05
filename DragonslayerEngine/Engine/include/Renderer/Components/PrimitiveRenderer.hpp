@@ -30,7 +30,7 @@ DSTRUCT(PrimitiveRenderer, .isSerializable = true, .hasMetadata = true, .isDispl
     bool isVisible = true;
 
 
-    void Serialize(VaultFile& file) const {
+    void Serialize(AssetFile& file) const {
         file.Write(primitiveType);
         file.Write(color.x);
         file.Write(color.y);
@@ -40,7 +40,7 @@ DSTRUCT(PrimitiveRenderer, .isSerializable = true, .hasMetadata = true, .isDispl
         file.Write(isVisible);
     }
 
-    static void Deserialize(void* obj, VaultFile& file) {
+    static void Deserialize(void* obj, AssetFile& file) {
         new (obj) PrimitiveRenderer();
         PrimitiveRenderer& primitiveRenderer = *static_cast<PrimitiveRenderer*>(obj);
         file.Read(primitiveRenderer.primitiveType);

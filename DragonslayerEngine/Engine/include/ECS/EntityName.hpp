@@ -8,12 +8,12 @@ DSTRUCT(EntityName, .isSerializable = true) final {
 
     NameString string;
 
-    void Serialize(VaultFile& file) const {
+    void Serialize(AssetFile& file) const {
         file.Write(string.Size());
         file.Write(string.CStr(), string.Size() + 1/*Null terminator*/);
     }
 
-    static void Deserialize(void* obj, VaultFile& file) {
+    static void Deserialize(void* obj, AssetFile& file) {
         new (obj) EntityName();
         EntityName& entityName = *static_cast<EntityName*>(obj);
         uint32 size;

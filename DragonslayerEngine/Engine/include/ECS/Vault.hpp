@@ -76,13 +76,13 @@ public:
 
     bool RemoveAndSwapComponentAt(size_t index);
 
-    bool SerializeComponent(Entity entity, VaultFile& file);
+    bool SerializeComponent(Entity entity, AssetFile& file);
 
-    bool DeserializeComponent(Entity entity, VaultFile& file);
+    bool DeserializeComponent(Entity entity, AssetFile& file);
 
-    bool Serialize(VaultFile& file);
+    bool Serialize(AssetFile& file);
 
-    bool Deserialize(VaultFile& file);
+    bool Deserialize(AssetFile& file);
 
     void Reset();
 
@@ -377,9 +377,9 @@ public:
     // Component Pools remain in the vault but empty!
     void Reset();
 
-    bool Serialize(VaultFile& file);
+    bool Serialize(AssetFile& file);
 
-    bool Deserialize(VaultFile& file);
+    bool Deserialize(AssetFile& file);
 
 private:
     void CreateComponentPool(const ComponentConstructionData& componentConstructionData);

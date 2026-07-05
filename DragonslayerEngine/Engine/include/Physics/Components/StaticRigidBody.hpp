@@ -132,7 +132,7 @@ ENGINE_DSTRUCT(StaticRigidBody, .isSerializable = true, .hasMetadata = true, .is
     // NOLINTEND - End disables "Member function can be made const"
 #pragma endregion
 
-    void Serialize(VaultFile& file) const {
+    void Serialize(AssetFile& file) const {
         file.Write(addManually);
         file.Write(receiveCollisionEvents);
         file.Write(receiveTriggerEvents);
@@ -156,7 +156,7 @@ ENGINE_DSTRUCT(StaticRigidBody, .isSerializable = true, .hasMetadata = true, .is
         }
     }
 
-    static void Deserialize(void* obj, VaultFile& file) {
+    static void Deserialize(void* obj, AssetFile& file) {
         bool addManually = false;
         bool receiveCollisionEvents = false;
         bool receiveTriggerEvents = false;

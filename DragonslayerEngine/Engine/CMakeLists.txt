@@ -325,7 +325,7 @@ set(CORE_FILES
     "include/Core/Containers/ArrayHelper.hpp"
     "include/Core/Containers/HashMap.hpp"
     "include/Core/Containers/HashMapHelper.hpp"
-    "include/Core/IO/Assets.hpp"
+    "include/Core/IO/AssetFile.hpp"
     "include/Core/IO/File.hpp"
     "include/Core/IO/BufferedFile.hpp"
     "include/Core/NotCopyable.hpp"

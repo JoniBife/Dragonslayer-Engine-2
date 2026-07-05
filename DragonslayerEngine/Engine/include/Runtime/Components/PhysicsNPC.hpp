@@ -22,13 +22,13 @@ DSTRUCT(PhysicsNPC, .hasMetadata = true, .isDisplayable = true) final {
         dynamicRigidBody(transform, addManuallyToPhysicsScene) {
     }
 
-    void Serialize(VaultFile& file) const {
+    void Serialize(AssetFile& file) const {
         transform.Serialize(file);
         dynamicRigidBody.Serialize(file);
         primitiveRenderer.Serialize(file);
     }
 
-    static void Deserialize(void* obj, VaultFile& file) {
+    static void Deserialize(void* obj, AssetFile& file) {
         // Construct each sub-component in-place via its own Deserialize so we don't run
         // PhysicsNPC's constructor (which would allocate a throwaway DynamicRigidBody body
         // that the subsequent placement-new would leak).

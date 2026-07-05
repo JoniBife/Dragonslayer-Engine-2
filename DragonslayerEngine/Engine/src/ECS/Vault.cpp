@@ -105,7 +105,7 @@ bool FixedComponentPool::RemoveAndSwapComponentAt(size_t index) {
     return true;
 }
 
-bool FixedComponentPool::SerializeComponent(Entity entity, VaultFile& file) {
+bool FixedComponentPool::SerializeComponent(Entity entity, AssetFile& file) {
     if (!isSerializable) {
         return true;
     }
@@ -124,7 +124,7 @@ bool FixedComponentPool::SerializeComponent(Entity entity, VaultFile& file) {
     return true;
 }
 
-bool FixedComponentPool::DeserializeComponent(Entity entity, VaultFile& file) {
+bool FixedComponentPool::DeserializeComponent(Entity entity, AssetFile& file) {
 
     ASSERT(isSerializable);
 
@@ -140,7 +140,7 @@ bool FixedComponentPool::DeserializeComponent(Entity entity, VaultFile& file) {
     return true;
 }
 
-bool FixedComponentPool::Serialize(VaultFile& file) {
+bool FixedComponentPool::Serialize(AssetFile& file) {
 
     ASSERT(isSerializable);
 
@@ -159,7 +159,7 @@ bool FixedComponentPool::Serialize(VaultFile& file) {
     return false;
 }
 
-bool FixedComponentPool::Deserialize(VaultFile& file) {
+bool FixedComponentPool::Deserialize(AssetFile& file) {
 
     if (!isSerializable) {
         return true;
@@ -343,7 +343,7 @@ void Vault::Reset() {
     lastEntity = ECS::FirstEntity;
 }
 
-bool Vault::Serialize(VaultFile& file) {
+bool Vault::Serialize(AssetFile& file) {
 
     TIME_SCOPE("Vault_Serialize");
 
@@ -407,7 +407,7 @@ bool Vault::Serialize(VaultFile& file) {
     return success;
 }
 
-bool Vault::Deserialize(VaultFile& file) {
+bool Vault::Deserialize(AssetFile& file) {
 
     TIME_SCOPE("Vault_Deserialize");
 

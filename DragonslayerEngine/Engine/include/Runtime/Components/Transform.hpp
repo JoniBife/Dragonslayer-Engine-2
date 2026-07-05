@@ -51,7 +51,7 @@ DSTRUCT(Transform, .isSerializable = true, .hasMetadata = true, .isDisplayable =
         return fabsf(scale.x - scale.y) < FLT_EPSILON && fabsf(scale.y - scale.z) < FLT_EPSILON;
     }
 
-    void Serialize(VaultFile& file) const {
+    void Serialize(AssetFile& file) const {
         file.Write(location.x);
         file.Write(location.y);
         file.Write(location.z);
@@ -64,7 +64,7 @@ DSTRUCT(Transform, .isSerializable = true, .hasMetadata = true, .isDisplayable =
         file.Write(rotation.z);
     }
 
-    static void Deserialize(void* obj, VaultFile& file) {
+    static void Deserialize(void* obj, AssetFile& file) {
         new (obj) Transform();
         Transform& transform = *static_cast<Transform*>(obj);
         file.Read(transform.location.x);

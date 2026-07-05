@@ -3,7 +3,7 @@
 #include <concepts>
 
 #include "Core/Containers/Array.hpp" // TODO @Refactor Maybe forward declare here?
-#include "Core/IO/BufferedFile.hpp"
+#include "Core/IO/AssetFile.hpp"
 #include "Core/Types.hpp"
 #include "Entity.hpp"
 
@@ -46,10 +46,8 @@ public: \
 template<typename Component>
 concept IsTriviallySerializable = std::is_trivially_copyable_v<Component> && std::is_default_constructible_v<Component>;
 
-using VaultFile = BufferedFile<FreeListAllocator>;
-
 template<typename Component>
-concept HasCustomSerialization = requires(Component& component, void* obj, VaultFile& file) {
+concept HasCustomSerialization = requires(Component& component, void* obj, AssetFile& file) {
     { component.Serialize(file) } -> std::same_as<void>;
     { Component::Deserialize(obj, file) } -> std::same_as<void>;
 };
@@ -57,8 +55,8 @@ concept HasCustomSerialization = requires(Component& component, void* obj, Vault
 #define VALIDATE_SERIALIZATION(Component) \
     static_assert(!IsSerializable<Component> || \
         (IsTriviallySerializable<Component> || HasCustomSerialization<Component>), \
-        #Component" is not trivially copyable nor default constructible thus needs to implement: void Serialize(VaultFile&)" \
-        "and static void Deserialize(void*, VaultFile&)");
+        #Component" is not trivially copyable nor default constructible thus needs to implement: void Serialize(AssetFile&)" \
+        "and static void Deserialize(void*, AssetFile&)");
 
 // Helper type for component and entities
 template<typename Component>
@@ -102,7 +100,7 @@ void PairDestructor(void* obj) {
 
 // Templated call to serialize
 template<typename Component>
-void PairSerialize(void* obj, VaultFile& file) {
+void PairSerialize(void* obj, AssetFile& file) {
     using PairType = ComponentEntityPair<Component>;
     PairType* pair = static_cast<PairType*>(obj);
     file.Write(pair->entity);
@@ -111,7 +109,7 @@ void PairSerialize(void* obj, VaultFile& file) {
 
 // Templated call to deserialize
 template<typename Component>
-void PairDeserialize(void* obj, VaultFile& file) {
+void PairDeserialize(void* obj, AssetFile& file) {
     using PairType = ComponentEntityPair<Component>;
     PairType* pair = static_cast<PairType*>(obj);
     file.Read(pair->entity);
@@ -122,8 +120,8 @@ struct ComponentFunctions {
     void (*defaultConstructor)(void* obj);
     void (*moveConstructor)(void* dst, void* src);
     void (*destructor)(void* obj);
-    void (*serialize)(void* obj, VaultFile& file);
-    void (*deserialize)(void* obj, VaultFile& file);
+    void (*serialize)(void* obj, AssetFile& file);
+    void (*deserialize)(void* obj, AssetFile& file);
 
     template<typename Component>
     static ComponentFunctions Create() {

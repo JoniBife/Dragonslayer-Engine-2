@@ -136,7 +136,7 @@ ENGINE_DSTRUCT(CharacterController, .numComponents = 4, .isSerializable = true, 
     // NOLINTEND - End disables "Member function can be made const"
 #pragma endregion
 
-    void Serialize(VaultFile& file) const {
+    void Serialize(AssetFile& file) const {
         file.Write(interpolateTransform);
         file.Write(receiveCollisionEvents);
         file.Write(receiveTriggerEvents);
@@ -179,7 +179,7 @@ ENGINE_DSTRUCT(CharacterController, .numComponents = 4, .isSerializable = true, 
         }
     }
 
-    static void Deserialize(void* obj, VaultFile& file) {
+    static void Deserialize(void* obj, AssetFile& file) {
         bool interpolateTransform = true;
         bool receiveCollisionEvents = false;
         bool receiveTriggerEvents = false;
