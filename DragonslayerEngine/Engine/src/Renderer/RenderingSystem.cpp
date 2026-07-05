@@ -5,7 +5,7 @@
 
 #include "Core/Containers/ArrayHelper.hpp"
 #include "Core/EngineGlobals.hpp"
-#include "Core/String.hpp"
+#include "Core/InlineString.hpp"
 #include "Core/Window.hpp"
 #include "Renderer/BasicPrimitives.hpp"
 #include "Renderer/Components/PrimitiveRenderer.hpp"

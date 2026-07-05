@@ -33,6 +33,8 @@ public:
 
     constexpr InlineString(const char* string) { Assign(std::string_view(string)); }
 
+    constexpr InlineString(const char* string, uint32 length) { Assign(string, length); }
+
     constexpr InlineString(const std::string_view stringView) { Assign(stringView); }
 
     template<typename T, std::enable_if_t<std::is_integral_v<T>, int> = 0>
@@ -111,6 +113,63 @@ public:
         result.Append(std::string_view(data, size));
         result.Append(std::string_view(rhs.CStr(), rhs.Size()));
         return result;
+    }
+
+    constexpr InlineString operator/(const char* rhs) const {
+        InlineString result = { data, size };
+#if DS_PLATFORM_WINDOWS
+        result.Append("\\");
+        result.Append(rhs);
+        return result;
+#elif DS_PLATFORM_LINUX
+        result.Append("/");
+        result.Append(rhs);
+        return result;
+#else
+        // TODO @Feature other platforms
+        ASSERT("Unsupported platform!");
+        result.Append("/");
+        result.Append(rhs);
+        return result;
+#endif
+    }
+
+    constexpr InlineString operator/(const std::string_view rhs) const {
+        InlineString result = { data, size };
+#if DS_PLATFORM_WINDOWS
+        result.Append("\\");
+        result.Append(rhs);
+        return result;
+#elif DS_PLATFORM_LINUX
+        result.Append("/");
+        result.Append(rhs);
+        return result;
+#else
+        // TODO @Feature other platforms
+        ASSERT("Unsupported platform!");
+        result.Append("/");
+        result.Append(rhs);
+        return result;
+#endif
+    }
+
+    constexpr InlineString operator/(const InlineString& rhs) const {
+        InlineString result = { data, size };
+#if DS_PLATFORM_WINDOWS
+        result.Append("\\");
+        result.Append(std::string_view(rhs.CStr(), rhs.Size()));
+        return result;
+#elif DS_PLATFORM_LINUX
+        result.Append("/");
+        result.Append(std::string_view(rhs.CStr(), rhs.Size()));
+        return result;
+#else
+        // TODO @Feature other platforms
+        ASSERT("Unsupported platform!");
+        result.Append("/");
+        result.Append(std::string_view(rhs.CStr(), rhs.Size()));
+        return result;
+#endif
     }
 
     constexpr InlineString& operator+=(const char* rhs) {
@@ -228,7 +287,7 @@ private:
     }
 
     constexpr void Append(const std::string_view sv) {
-
+        ASSERT(size + sv.size() < Capacity());
         for (uint32 i = 0; i < sv.size(); ++i) {
             data[size + i] = sv[i];
         }
@@ -335,9 +394,6 @@ private:
     }
 };
 
-// -----------------------------
-// Free operators to support lhs = const char*
-// -----------------------------
 template<uint32 MaxCharacters>
 FORCE_INLINE constexpr InlineString<MaxCharacters> operator+(const char* lhs, const InlineString<MaxCharacters>& rhs) {
     return InlineString<MaxCharacters>(lhs) + rhs;
@@ -346,6 +402,32 @@ FORCE_INLINE constexpr InlineString<MaxCharacters> operator+(const char* lhs, co
 template<uint32 MaxCharacters>
 FORCE_INLINE constexpr InlineString<MaxCharacters> operator+(const std::string_view lhs, const InlineString<MaxCharacters>& rhs) {
     return InlineString<MaxCharacters>(lhs) + rhs;
+}
+
+template<uint32 MaxCharacters>
+FORCE_INLINE constexpr InlineString<MaxCharacters> operator/(const char* lhs, const InlineString<MaxCharacters>& rhs) {
+#if DS_PLATFORM_WINDOWS
+    return InlineString<MaxCharacters>(lhs) + "\\" + rhs;
+#elif DS_PLATFORM_LINUX
+    return InlineString<MaxCharacters>(lhs) + "/" + rhs;
+#else
+    // TODO @Feature other platforms
+    ASSERT("Unsupported platform!");
+    return InlineString<MaxCharacters>(lhs) + "/" + rhs;
+#endif
+}
+
+template<uint32 MaxCharacters>
+FORCE_INLINE constexpr InlineString<MaxCharacters> operator/(const std::string_view lhs, const InlineString<MaxCharacters>& rhs) {
+#if DS_PLATFORM_WINDOWS
+    return InlineString<MaxCharacters>(lhs) + "\\" + rhs;
+#elif DS_PLATFORM_LINUX
+    return InlineString<MaxCharacters>(lhs) + "/" + rhs;
+#else
+    // TODO @Feature other platforms
+    ASSERT("Unsupported platform!");
+    return InlineString<MaxCharacters>(lhs) + "/" + rhs;
+#endif
 }
 
 // For support in HashMap

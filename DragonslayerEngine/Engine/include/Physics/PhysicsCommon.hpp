@@ -102,6 +102,6 @@ namespace Physics {
     ENGINE_API void SerializeShape(VaultFile& file, const PxShape& shape);
 
     // Reads one shape record and attaches it to `actor` as an exclusive shape.
-    // Re-applies stored localPose and filter data after attach.
+    // Re-applies stored localPose and filter data after attaching shape.
     ENGINE_API void DeserializeAndAttachShape(VaultFile& file, PxRigidActor& actor);
 }

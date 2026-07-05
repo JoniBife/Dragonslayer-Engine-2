@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/IO/AssetFile.hpp"
+
 #include "GLFW/glfw3.h"
 #include "Math/Vec2.hpp"
 #include "imgui.h"
@@ -244,6 +246,7 @@ static void SetupImGui(FreeListAllocator* allocator) {
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     //io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-    io.Fonts->AddFontFromFileTTF("Assets/Editor/JetBrainsMono-SemiBold.ttf", 19.0f);
+    constexpr PathString fontPath = gEngineBasePath / "Editor" / "JetBrainsMono-SemiBold.ttf";
+    io.Fonts->AddFontFromFileTTF(fontPath.CStr(), 19.0f);
 }
 

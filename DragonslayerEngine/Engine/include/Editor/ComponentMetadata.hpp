@@ -3,7 +3,7 @@
 #include <concepts>
 
 #include "Core/Containers/Array.hpp"
-#include "Core/String.hpp"
+#include "Core/InlineString.hpp"
 #include "ECS/Entity.hpp"
 
 template<typename Component>

@@ -4,10 +4,10 @@
 
 #include <chrono>
 
-#include "TimeCapturesManager.hpp"
+#include "Core/InlineString.hpp"
 #include "Core/NotCopyable.hpp"
-#include "Core/String.hpp"
 #include "Core/ThreadContext.hpp"
+#include "TimeCapturesManager.hpp"
 
 #if WITH_EDITOR
     #define TIME_SCOPE_CONCAT_IMPL(x, y) x##y

@@ -7,8 +7,8 @@
 
 #include "Core/Allocators/FreeListAllocator.hpp"
 #include "Core/Containers/Array.hpp"
+#include "Core/InlineString.hpp"
 #include "Core/Macros.hpp"
-#include "Core/String.hpp"
 #include "Core/Types.hpp"
 
 #include "Renderer/FrameGraph/Handles.hpp"

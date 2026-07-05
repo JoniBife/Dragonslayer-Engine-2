@@ -4,11 +4,11 @@
 
 #include <Core/ThreadContext.hpp>
 
-#include "Core/EngineGlobals.hpp"
-#include "Core/NotCopyable.hpp"
-#include "Core/String.hpp"
-#include "Core/Containers/Array.hpp"
 #include "Core/Allocators/FreeListAllocator.hpp"
+#include "Core/Containers/Array.hpp"
+#include "Core/EngineGlobals.hpp"
+#include "Core/InlineString.hpp"
+#include "Core/NotCopyable.hpp"
 
 struct TimeCapture {
     NameString name;

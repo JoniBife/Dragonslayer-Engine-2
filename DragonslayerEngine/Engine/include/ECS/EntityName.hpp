@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Component.hpp"
-#include "Core/String.hpp"
+#include "Core/InlineString.hpp"
 
 DSTRUCT(EntityName, .isSerializable = true) final {
     GENERATE_DSTRUCT_BODY(EntityName)

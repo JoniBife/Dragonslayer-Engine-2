@@ -325,12 +325,13 @@ set(CORE_FILES
     "include/Core/Containers/ArrayHelper.hpp"
     "include/Core/Containers/HashMap.hpp"
     "include/Core/Containers/HashMapHelper.hpp"
+    "include/Core/IO/Assets.hpp"
     "include/Core/IO/File.hpp"
     "include/Core/IO/BufferedFile.hpp"
     "include/Core/NotCopyable.hpp"
     "include/Core/Types.hpp"
     "include/Core/TypeInfo.hpp"
-    "include/Core/String.hpp"
+    "include/Core/InlineString.hpp"
     "include/Core/Hash.hpp"
     "include/Core/Time.hpp"
     "include/Core/Window.hpp"
@@ -398,6 +399,7 @@ set(RENDERER_FILES
 
 set(PHYSICS_FILES
     "include/Physics/PhysicsCommon.hpp"
+    "include/Physics/PhysicsEditor.hpp"
     "include/Physics/Systems/PhysicsSystem.hpp"
     "include/Physics/Components/StaticRigidBody.hpp"
     "include/Physics/Components/DynamicRigidBody.hpp"

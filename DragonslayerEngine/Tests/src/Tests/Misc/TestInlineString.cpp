@@ -1,5 +1,5 @@
+#include "Core/InlineString.hpp"
 #include "Framework/TestFramework.hpp"
-#include "Core/String.hpp"
 
 TEST(InlineString, DefaultConstruction) {
     InlineString<32> s;

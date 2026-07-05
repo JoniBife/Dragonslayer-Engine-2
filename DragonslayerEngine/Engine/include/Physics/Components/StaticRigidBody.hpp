@@ -10,6 +10,10 @@
 #include "Math/MathAux.hpp"
 #include "Physics/PhysicsCommon.hpp"
 
+#if WITH_EDITOR
+#include <Physics/PhysicsEditor.hpp>
+#endif
+
 using namespace physx;
 
 ENGINE_DSTRUCT(StaticRigidBody, .isSerializable = true, .hasMetadata = true, .isDisplayable = true) final {
@@ -186,6 +190,7 @@ ENGINE_DSTRUCT(StaticRigidBody, .isSerializable = true, .hasMetadata = true, .is
         ImGui::BeginDisabled();
         ImGui::Checkbox("Add To Scene Manually", &addManually);
         ImGui::EndDisabled();
+        DisplayPhysicsBodyShapes(*this, entity);
     }
 #endif
 

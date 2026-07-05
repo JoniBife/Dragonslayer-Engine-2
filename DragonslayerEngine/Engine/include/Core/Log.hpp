@@ -2,8 +2,8 @@
 
 #include "Core/Allocators/LinearAllocator.hpp"
 #include "Core/Containers/Array.hpp"
+#include "Core/InlineString.hpp"
 #include "Core/NotCopyable.hpp"
-#include "Core/String.hpp"
 
 #define MAX_LOG_ENTRIES 16384 // After this value we start deleting older ones!
 #define MAX_LOG_LENGTH 4096
