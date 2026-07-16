@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+
+    <Type Name="nri::Scratch&lt;*&gt;">
+        <DisplayString>{{ size={m_Num} }}</DisplayString>
+        <Expand>
+            <Item Name="[allocator]" ExcludeView="simple">m_Allocator</Item>
+            <Item Name="[num]" ExcludeView="simple">m_Num</Item>
+            <Item Name="[isHeap]" ExcludeView="simple">m_IsHeap</Item>
+            <IndexListItems Condition="m_Mem != 0">
+                <Size>m_Num</Size>
+                <ValueNode>m_Mem[$i]</ValueNode>
+            </IndexListItems>
+        </Expand>
+    </Type>
+
+</AutoVisualizer>

@@ -31,7 +31,6 @@
 #include "FrameGraph/FrameGraph.hpp"
 
 // TODO @Refactor Don't include everything!
-// Include everything for demo purposes
 struct NRIInterface
     : public nri::CoreInterface,
       public nri::HelperInterface,
@@ -119,6 +118,9 @@ private:
     nri::Descriptor* depthAttachmentShadowsWrite = nullptr;
     nri::Descriptor* depthAttachmentShadowsRead = nullptr;
     nri::Descriptor* shadowMapSampler = nullptr;
+#if WITH_EDITOR
+    nri::Descriptor* entitySelectionColorAttachment = nullptr;
+#endif
     nri::QueryPool* queryPool = nullptr;
 
     Array<PerThreadQueueFrames, FreeListAllocator> perThreadQueuedFrames;
@@ -130,14 +132,17 @@ private:
     Array<nri::Descriptor*, FreeListAllocator> descriptors;
     Array<nri::Memory*, FreeListAllocator> memoryAllocations;
     nri::Memory* depthTextureMemory = nullptr;
+#if WITH_EDITOR
+    nri::Memory* entitySelectionTextureMemory = nullptr;
+#endif
 
     GLFWwindow* glfwWindow = nullptr;
 
     nri::Format depthFormat = nri::Format::UNKNOWN;
 
-    uint32_t adapterIndex = 0;
+    uint32 adapterIndex = 0;
 
-    uint32_t frameIndex = 0;
+    uint32 frameIndex = 0;
 
 #if WITH_EDITOR
     nri::ImguiInterface imgui = {};
@@ -157,7 +162,6 @@ private:
     // FrameGraph pass records CmdCopyStreamedData which performs the actual copy.
     // BuildDrawsCS + bindless VS read INSTANCE_BUFFER's SRV (instancesView).
     Array<Instance, FreeListAllocator> instances;
-    uint32 numInstancesTotal = 0;
 
     // GPU-driven draw generation
     nri::PipelineLayout* generateDrawCommandsLayout = nullptr;
@@ -167,9 +171,6 @@ private:
     nri::Descriptor* indirectArgsView = nullptr;  // STORAGE_BYTE_ADDRESS view of INDIRECT_ARGS_BUFFER
     nri::Descriptor* drawCountView = nullptr;     // STORAGE_STRUCTURED view of DRAW_COUNT_BUFFER
 
-    // Phase 7 toggle: when false, the CPU walks `instances` and issues per-draw CmdDrawIndexed
-    // (with firstInstance = instance index → bindless VS reads via SV_StartInstanceLocation).
-    // When true (Phase 8), BuildDrawsCS generates indirect args + we use CmdDrawIndexedIndirect.
     bool useGpuDrawGeneration = true;
 
     Camera defaultCamera;
@@ -180,13 +181,18 @@ private:
     BufferHandle indirectArgsBufferHandle;
     BufferHandle drawCountBufferHandle;
     TextureHandle swapchainHandle;
+#if WITH_EDITOR
+    TextureHandle entitySelectionHandle;
+#endif
     TextureHandle depthHandle;
     TextureHandle shadowMapHandle;
 
     FrameContext frameContext;
 
+    uint32 currentSwapChainTextureIndex = 0;
+
 public:
-    RenderingSystem(const RendererSettings& settings);
+    explicit RenderingSystem(const RendererSettings& settings);
     // Initialization is separated from constructor where it can be performed by multiple threads
     void Initialize(ThreadContext& threadContext);
     ~RenderingSystem();
@@ -198,7 +204,6 @@ public:
 #endif
 
 private:
-
     void InitNRICallbacks();
     void InitDevice();
     void InitSwapChain(const class Window& window);
@@ -216,8 +221,8 @@ private:
     void LatencySleep();
 
     bool TryResizeSwapChain();
-    void CreateSwapChainTextures(nri::Texture* const* nriTextures, uint32_t count, nri::Format format);
-    void UpdateConstantBuffer(uint32_t queuedFrameIndex, const Camera* camera, float shadowProjectionSize);
+    void CreateSwapChainTextures(nri::Texture* const* nriTextures, uint32 count, nri::Format format);
+    void UpdateConstantBuffer(uint32 queuedFrameIndex, const Camera* camera, float shadowProjectionSize);
 
     void BuildFrameGraph();
 
@@ -233,6 +238,8 @@ private:
         nri::Fence* acquireSemaphore);
 
 #if WITH_EDITOR
+    void RecordEntitySelectionPass(nri::CommandBuffer& commandBuffer);
+
     bool InitImguiRenderer(nri::Device& device);
     void DestroyImguiRenderer();
     void CmdCopyImguiData(nri::CommandBuffer& commandBuffer, nri::Streamer& streamer);

@@ -4,6 +4,7 @@
 // matching shader-side emulation so we work on SM 6.6/6.7 without needing SM 6.8.
 #define NRI_ENABLE_DRAW_PARAMETERS_EMULATION
 #include "NRI.hlsl"
+#include "Instance.hlsl"
 
 struct Input
 {
@@ -18,21 +19,10 @@ struct Attributes
     float4 PositionWS : TEXCOORD1;
     float3 PositionLS : TEXCOORD2;
     float4 Color      : TEXCOORD3;
+    uint EntityID     : TEXCOORD4;
 };
 
 #ifndef NRI_DXBC
-
-// Must mirror C++ `Instance` in RendererCore.hpp (160 bytes).
-struct Instance
-{
-    row_major float4x4 modelMatrix;
-    row_major float4x4 normalMatrix;
-    float4 color;
-    uint meshID;
-    uint materialID;
-    uint shaderID;
-    uint flags;
-};
 
 NRI_RESOURCE(cbuffer, Global, b, 0, 0)
 {
@@ -65,6 +55,7 @@ Attributes main(in Input input, NRI_DECLARE_DRAW_PARAMETERS)
     output.Position = mul(gViewToClip, output.PositionWS);
     output.Normal = normalize(mul(inst.normalMatrix, float4(input.Normal, 1)).xyz);
     output.Color = inst.color;
+    output.EntityID = inst.entityID; // TODO @Review should this be here even if not in editor?
 
     return output;
 }

@@ -1,7 +1,6 @@
 #include "Renderer/RenderingSystem.hpp"
 
 #include <algorithm>
-#include <thread>
 
 #include "Core/Containers/ArrayHelper.hpp"
 #include "Core/EngineGlobals.hpp"
@@ -43,12 +42,16 @@ constexpr uint32 MESH_DESC_BUFFER = 4;
 constexpr uint32 INSTANCE_BUFFER = 5;       // per-frame Instance[] — streamer dst-copies into this
 constexpr uint32 INDIRECT_ARGS_BUFFER = 6;  // per-PSO bucket draw args, GPU-written by GenerateDrawCommandsCS
 constexpr uint32 DRAW_COUNT_BUFFER = 7;     // per-PSO bucket draw count, atomic-incremented by GenerateDrawCommandsCS
+constexpr uint32 ENTITY_SELECTION_READBACK_BUFFER = 8;
+
 constexpr uint32 NUM_DEVICE_BUFFERS = 6;    // MESH_INDEX..DRAW_COUNT (all DEVICE-memory)
+
 constexpr uint32 DEPTH_TEXTURE = 0;
 constexpr uint32 SHADOW_MAP_TEXTURE = 1;
+constexpr uint32 ENTITY_SELECTION_TEXTURE = 2;
 
 // GPU-driven draw generation sizing.
-constexpr uint32 NUM_PSO_BUCKETS = ShaderBucket::Count;            // opaque, transparent, shadow
+constexpr uint32 NUM_PSO_BUCKETS = ShaderBucket::Count;
 constexpr uint32 MAX_DRAWS_PER_BUCKET = MAX_INSTANCES;             // worst case: every instance lands in one bucket
 // Indirect-arg stride depends on whether the bindless VS uses NRI's drawParameters emulation:
 //   - Native (VK, or D3D12 with SM 6.8+):  nri::DrawIndexedDesc       — 5 uints / 20 bytes.
@@ -96,7 +99,7 @@ static uint32 windowWidth, windowHeight;
 RenderingSystem::RenderingSystem(const RendererSettings& settings) :
     settings(settings),
     allocator(*gGlobalAllocator, settings.usedMemory),
-    perThreadQueuedFrames(1 /* The actual amount of threads will be known during start! */, &allocator),
+    perThreadQueuedFrames(1 /* The actual amount of threads will be known during Initialize! */, &allocator),
     pipelines(4, &allocator),
     swapChainTextures(1, &allocator),
     descriptorSets(1, &allocator),
@@ -149,7 +152,7 @@ RenderingSystem::~RenderingSystem() {
         NRI.DeviceWaitIdle(device);
 
         // Destroy the FrameGraph BEFORE tearing down NRI resources it references.
-        // The graph itself owns no NRI resources (Phase 0a) but holds raw pointers.
+        // TODO @Review destruction of temp resources
         if (frameGraph) {
             allocator.Free(frameGraph);
             frameGraph = nullptr;
@@ -176,6 +179,10 @@ RenderingSystem::~RenderingSystem() {
 
         NRI.DestroyDescriptor(depthAttachment);
 
+#if WITH_EDITOR
+        NRI.DestroyDescriptor(entitySelectionColorAttachment);
+#endif
+
         for (nri::Texture* texture: textures) {
             NRI.DestroyTexture(texture);
         }
@@ -189,6 +196,10 @@ RenderingSystem::~RenderingSystem() {
         }
 
         NRI.FreeMemory(depthTextureMemory);
+
+#if WITH_EDITOR
+        NRI.FreeMemory(entitySelectionTextureMemory);
+#endif
 
         for (nri::Pipeline* pipeline: pipelines) {
             NRI.DestroyPipeline(pipeline);
@@ -331,7 +342,7 @@ void RenderingSystem::CreateCommandAllocators() {
 void RenderingSystem::CreateCommandBuffers(uint32 maxPassesPerThread) {
 
     ASSERT(maxPassesPerThread <= MAX_COMMAND_BUFFERS_PER_QUEUED_FRAME);
-    ASSERT(maxPassesPerThread <= perThreadQueuedFrames.GetSize());
+    //ASSERT(maxPassesPerThread <= perThreadQueuedFrames.GetSize());
 
     for (PerThreadQueueFrames& threadContext : perThreadQueuedFrames) {
         for (QueuedFrame& queuedFrame : threadContext.queuedFrames) {
@@ -374,6 +385,27 @@ void RenderingSystem::CreateTextures() {
         NRI_ABORT_ON_FAILURE(NRI.CreateTexture(*device, textureDesc, texture));
         textures.Add(texture);
     }
+
+
+#if WITH_EDITOR
+    // TODO @Refactor Create a separate texture for each queued frame
+    // Currently we could be reading the ID while the texture is being written to, leading to undefined behaviour
+    // Entity selection texture
+    {
+        const nri::TextureDesc textureDesc = {
+            .type = nri::TextureType::TEXTURE_2D,
+            .usage = nri::TextureUsageBits::COLOR_ATTACHMENT,
+            .format = nri::Format::R32_UINT,
+            .width = static_cast<nri::Dim_t>(windowWidth),
+            .height = static_cast<nri::Dim_t>(windowHeight),
+            .mipNum = 1,
+        };
+        nri::Texture* texture;
+        NRI_ABORT_ON_FAILURE(NRI.CreateTexture(*device, textureDesc, texture));
+        textures.Add(texture);
+    }
+#endif
+
 }
 
 void RenderingSystem::InitPipelineLayout() {
@@ -459,13 +491,13 @@ void RenderingSystem::InitPipelines() {
     {
         vertexAttributeDesc[0].format = nri::Format::RGB32_SFLOAT;
         vertexAttributeDesc[0].streamIndex = 0;
-        vertexAttributeDesc[0].offset = helper::GetOffsetOf(&VertexNormal::position);;
+        vertexAttributeDesc[0].offset = offsetof(VertexNormal, position);
         vertexAttributeDesc[0].d3d = {"POSITION", 0};
         vertexAttributeDesc[0].vk.location = {0};
 
         vertexAttributeDesc[1].format = nri::Format::RGB32_SFLOAT;
         vertexAttributeDesc[1].streamIndex = 0;
-        vertexAttributeDesc[1].offset = helper::GetOffsetOf(&VertexNormal::normal);
+        vertexAttributeDesc[1].offset = offsetof(VertexNormal, normal);
         vertexAttributeDesc[1].d3d = {"NORMAL", 0};
         vertexAttributeDesc[1].vk.location = {1};
     }
@@ -498,6 +530,31 @@ void RenderingSystem::InitPipelines() {
         .colorWriteMask = nri::ColorWriteBits::RGBA,
     };
 
+#if WITH_EDITOR
+    constexpr nri::ColorAttachmentDesc entitySelectionColorAttachmentDesc = {
+        .format = nri::Format::R32_UINT,
+        .colorWriteMask = nri::ColorWriteBits::R,
+    };
+
+    nri::ColorAttachmentDesc colorAttachments[2] = {
+        colorAttachmentDesc,
+        entitySelectionColorAttachmentDesc
+    };
+
+    nri::ColorAttachmentDesc& colorAttachmentDescRef = colorAttachments[0];
+
+    nri::OutputMergerDesc outputMergerDesc = {
+        .colors = colorAttachments,
+        .colorNum = 2,
+        .depth = {
+            .compareOp = CLEAR_DEPTH == 1.0f ? nri::CompareOp::LESS : nri::CompareOp::GREATER,
+            .write = true
+        },
+        .depthStencilFormat = depthFormat,
+    };
+#else
+    nri::ColorAttachmentDesc& colorAttachmentDescRef = colorAttachmentDesc;
+
     nri::OutputMergerDesc outputMergerDesc = {
         .colors = &colorAttachmentDesc,
         .colorNum = 1,
@@ -507,6 +564,8 @@ void RenderingSystem::InitPipelines() {
         },
         .depthStencilFormat = depthFormat,
     };
+#endif
+
 
     nri::ShaderDesc shaderStages[] = {
         LoadShader(deviceDesc.graphicsAPI, "Forward.vs", shaderCodeStorage),
@@ -538,7 +597,7 @@ void RenderingSystem::InitPipelines() {
 
         rasterizationDesc.cullMode = nri::CullMode::NONE;
         outputMergerDesc.depth.write = true;
-        colorAttachmentDesc.blendEnabled = false;
+        colorAttachmentDescRef.blendEnabled = false;
         NRI_ABORT_ON_FAILURE(NRI.CreateGraphicsPipeline(*device, graphicsPipelineDesc, pipeline));
         pipelines.Add(pipeline);
     }
@@ -548,8 +607,8 @@ void RenderingSystem::InitPipelines() {
         shaderStages[1] = LoadShader(deviceDesc.graphicsAPI, "ForwardTransparent.fs", shaderCodeStorage);
         rasterizationDesc.cullMode = nri::CullMode::NONE;
         outputMergerDesc.depth.write = false;
-        colorAttachmentDesc.blendEnabled = true;
-        colorAttachmentDesc.colorBlend = {nri::BlendFactor::SRC_ALPHA, nri::BlendFactor::ONE_MINUS_SRC_ALPHA, nri::BlendOp::ADD};
+        colorAttachmentDescRef.blendEnabled = true;
+        colorAttachmentDescRef.colorBlend = {nri::BlendFactor::SRC_ALPHA, nri::BlendFactor::ONE_MINUS_SRC_ALPHA, nri::BlendOp::ADD};
         NRI_ABORT_ON_FAILURE(NRI.CreateGraphicsPipeline(*device, graphicsPipelineDesc, pipeline));
         pipelines.Add(pipeline);
     }
@@ -566,7 +625,7 @@ void RenderingSystem::InitPipelines() {
         {
             shadowVertexAttributeDesc[0].format = nri::Format::RGB32_SFLOAT;
             shadowVertexAttributeDesc[0].streamIndex = 0;
-            shadowVertexAttributeDesc[0].offset = helper::GetOffsetOf(&VertexNormal::position);;
+            shadowVertexAttributeDesc[0].offset = offsetof(VertexNormal, position);
             shadowVertexAttributeDesc[0].d3d = {"POSITION", 0};
             shadowVertexAttributeDesc[0].vk.location = {0};
         }
@@ -587,7 +646,7 @@ void RenderingSystem::InitPipelines() {
         outputMergerDesc.colorNum = 0;
         graphicsPipelineDesc.outputMerger = outputMergerDesc;
 
-        colorAttachmentDesc.colorWriteMask = nri::ColorWriteBits::NONE;
+        colorAttachmentDescRef.colorWriteMask = nri::ColorWriteBits::NONE;
 
         NRI_ABORT_ON_FAILURE(NRI.CreateGraphicsPipeline(*device, graphicsPipelineDesc, pipeline));
         pipelines.Add(pipeline);
@@ -622,7 +681,7 @@ static void GatherMeshSources(MeshSource (&out)[(uint32)PrimitiveType::Capsule +
 
 void RenderingSystem::InitBuffers() {
     const nri::DeviceDesc& deviceDesc = NRI.GetDeviceDesc(*device);
-    const uint32 constantBufferSize = helper::Align(static_cast<uint32>(sizeof(GlobalConstantBufferLayout)), deviceDesc.memoryAlignment.constantBufferOffset);
+    const uint32 constantBufferSize = AlignUp(static_cast<uint32>(sizeof(GlobalConstantBufferLayout)), deviceDesc.memoryAlignment.constantBufferOffset);
 
     nri::BufferDesc bufferDesc = {};
     nri::Buffer* buffer;
@@ -633,7 +692,7 @@ void RenderingSystem::InitBuffers() {
     NRI_ABORT_ON_FAILURE(NRI.CreateBuffer(*device, bufferDesc, buffer));
     buffers.Add(buffer);
 
-    // READBACK_BUFFER
+    // READBACK_BUFFER Pipeline Statistics
     bufferDesc.size = sizeof(nri::PipelineStatisticsDesc);
     bufferDesc.usage = nri::BufferUsageBits::NONE;
     NRI_ABORT_ON_FAILURE(NRI.CreateBuffer(*device, bufferDesc, buffer));
@@ -666,14 +725,14 @@ void RenderingSystem::InitBuffers() {
     NRI_ABORT_ON_FAILURE(NRI.CreateBuffer(*device, bufferDesc, buffer));
     buffers.Add(buffer);
 
-    // MESH_DESC_BUFFER — structured buffer of MeshDesc, read by bindless VS / GenerateDrawCommandsCS.
+    // MESH_DESC_BUFFER - structured buffer of MeshDesc, read by bindless VS / GenerateDrawCommandsCS.
     bufferDesc.size = MAX_MESHES * sizeof(MeshDesc);
     bufferDesc.structureStride = sizeof(MeshDesc);
     bufferDesc.usage = nri::BufferUsageBits::SHADER_RESOURCE;
     NRI_ABORT_ON_FAILURE(NRI.CreateBuffer(*device, bufferDesc, buffer));
     buffers.Add(buffer);
 
-    // INSTANCE_BUFFER — persistent DEVICE buffer that the game streamer copies into each frame
+    // INSTANCE_BUFFER - persistent DEVICE buffer that the game streamer copies into each frame
     // via CmdCopyStreamedData. Kept persistent so the SRV is stable (one descriptor-set update
     // at init, not per frame). Read by GenerateDrawCommandsCS and the bindless VS.
     bufferDesc.size = MAX_INSTANCES * sizeof(Instance);
@@ -682,7 +741,7 @@ void RenderingSystem::InitBuffers() {
     NRI_ABORT_ON_FAILURE(NRI.CreateBuffer(*device, bufferDesc, buffer));
     buffers.Add(buffer);
 
-    // INDIRECT_ARGS_BUFFER — DrawIndexed(Base)Desc per-PSO-bucket region, written by GenerateDrawCommandsCS.
+    // INDIRECT_ARGS_BUFFER - DrawIndexed(Base)Desc per-PSO-bucket region, written by GenerateDrawCommandsCS.
     // Consumed by CmdDrawIndexedIndirect as ARGUMENT_BUFFER. Sized for the worst-case (emulated)
     // 28-byte stride so the same buffer works on either backend.
     // structureStride = 4 is NRI's "byte-address" contract on VK: it requests both
@@ -694,18 +753,28 @@ void RenderingSystem::InitBuffers() {
     NRI_ABORT_ON_FAILURE(NRI.CreateBuffer(*device, bufferDesc, buffer));
     buffers.Add(buffer);
 
-    // DRAW_COUNT_BUFFER — one uint per PSO bucket, atomic-counter target for GenerateDrawCommandsCS.
+    // DRAW_COUNT_BUFFER - one uint per PSO bucket, atomic-counter target for GenerateDrawCommandsCS.
     // Cleared to 0 each frame, then consumed by CmdDrawIndexedIndirect's countBuffer slot.
     bufferDesc.size = NUM_PSO_BUCKETS * sizeof(uint32);
     bufferDesc.structureStride = sizeof(uint32);
     bufferDesc.usage = nri::BufferUsageBits::ARGUMENT_BUFFER | nri::BufferUsageBits::SHADER_RESOURCE_STORAGE;
     NRI_ABORT_ON_FAILURE(NRI.CreateBuffer(*device, bufferDesc, buffer));
     buffers.Add(buffer);
+
+#if WITH_EDITOR
+    // READBACK_BUFFER Entity Selection
+    bufferDesc.size = AlignUp(sizeof(Entity), deviceDesc.memoryAlignment.uploadBufferTextureRow);
+    bufferDesc.structureStride = 0;
+    bufferDesc.usage = nri::BufferUsageBits::NONE;
+    NRI_ABORT_ON_FAILURE(NRI.CreateBuffer(*device, bufferDesc, buffer));
+    buffers.Add(buffer);
+#endif
+
 }
 
 void RenderingSystem::InitMemory() {
     nri::ResourceGroupDesc resourceGroupDesc = {
-        .memoryLocation = nri::MemoryLocation::HOST_UPLOAD,
+        .memoryLocation = nri::MemoryLocation::DEVICE_UPLOAD,
         .buffers = &buffers[CONSTANT_BUFFER],
         .bufferNum = 1,
     };
@@ -738,15 +807,36 @@ void RenderingSystem::InitMemory() {
     resourceGroupDesc = {
         .memoryLocation = nri::MemoryLocation::DEVICE,
         .textures = &textures[SHADOW_MAP_TEXTURE],
-        .textureNum = textures.GetSize() - 1,
+        .textureNum = textures.GetSize() - 2,
     };
     allocationNum = NRI.CalculateAllocationNumber(*device, resourceGroupDesc);
     NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, memoryAllocations.EmplaceMany(allocationNum, nullptr)));
+
+
+#if WITH_EDITOR
+    resourceGroupDesc = {
+        .memoryLocation = nri::MemoryLocation::HOST_READBACK,
+        .buffers = &buffers[ENTITY_SELECTION_READBACK_BUFFER],
+        .bufferNum = 1,
+    };
+    NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, &memoryAllocations.Emplace(nullptr)));
+
+
+    // Entity selection texture gets its own allocation so it can be freed/recreated on resize
+    resourceGroupDesc = {
+        .memoryLocation = nri::MemoryLocation::DEVICE,
+        .textures = &textures[ENTITY_SELECTION_TEXTURE],
+        .textureNum = 1,
+    };
+    NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, &entitySelectionTextureMemory));
+#endif
+
+
 }
 
 void RenderingSystem::InitDescriptors() {
     const nri::DeviceDesc& deviceDesc = NRI.GetDeviceDesc(*device);
-    const uint32 constantBufferSize = helper::Align(static_cast<uint32>(sizeof(GlobalConstantBufferLayout)), deviceDesc.memoryAlignment.constantBufferOffset);
+    const uint32 constantBufferSize = AlignUp(static_cast<uint32>(sizeof(GlobalConstantBufferLayout)), deviceDesc.memoryAlignment.constantBufferOffset);
 
     nri::Descriptor* constantBufferViews[8] = {};
 
@@ -797,7 +887,14 @@ void RenderingSystem::InitDescriptors() {
         descriptors.Add(shadowMapSampler);
     }
 
-    // Bindless buffer views — shared by the graphics pipeline (bindless VS) and the
+#if WITH_EDITOR
+    {
+        nri::TextureViewDesc textureViewDesc = {textures[ENTITY_SELECTION_TEXTURE], nri::TextureView::COLOR_ATTACHMENT, nri::Format::R32_UINT};
+        NRI_ABORT_ON_FAILURE(NRI.CreateTextureView(textureViewDesc, entitySelectionColorAttachment));
+    }
+#endif
+
+    // Bindless buffer views - shared by the graphics pipeline (bindless VS) and the
     // GenerateDrawCommandsCS compute pipeline.
     {
         // INSTANCE_BUFFER as a structured SRV.
@@ -983,6 +1080,30 @@ void RenderingSystem::CreateSwapChainTextures(nri::Texture* const* nriTextures, 
 }
 
 #if WITH_EDITOR
+void RenderingSystem::RecordEntitySelectionPass(nri::CommandBuffer &commandBuffer) {
+    const nri::TextureDataLayoutDesc dstDataLayoutDesc = {
+        .rowPitch = static_cast<uint32>(AlignUp(sizeof(Entity), NRI.GetDeviceDesc(*device).memoryAlignment.uploadBufferTextureRow))
+    };
+
+    const Vec2 cursorPosition = Input::GetCursorPosition();
+
+    const nri::TextureRegionDesc srcRegionDesc = {
+        .x = static_cast<uint16>(std::clamp(cursorPosition.x, 0.0f, static_cast<float>(windowWidth - 1))),
+        .y = static_cast<uint16>(std::clamp(cursorPosition.y, 0.0f, static_cast<float>(windowHeight - 1))),
+        .width = 1,
+        .height = 1,
+        .depth = 1,
+    };
+
+    NRI.CmdReadbackTextureToBuffer(
+        commandBuffer,
+        *buffers[ENTITY_SELECTION_READBACK_BUFFER],
+        dstDataLayoutDesc,
+        *textures[ENTITY_SELECTION_TEXTURE],
+        srcRegionDesc
+    );
+}
+
 bool RenderingSystem::InitImguiRenderer(nri::Device& device) {
 
     SetupImGui(&allocator);
@@ -1289,6 +1410,7 @@ static void ComputeModelAndNormalMatrices(
 }
 
 static void CreateInstance(
+    Entity entity,
     const Transform& transform,
     const PrimitiveRenderer& renderer,
     const DynamicRigidBody* rigidBody,
@@ -1308,7 +1430,8 @@ static void CreateInstance(
         .meshID = static_cast<uint32>(renderer.primitiveType),
         .materialID = 0, // reserved, single-material renderer for now
         .shaderID = isOpaque ? ShaderBucket::Opaque : ShaderBucket::Transparent,
-        .flags = isOpaque ? InstanceFlag::IsOpaque : InstanceFlag::IsTransparent
+        .flags = isOpaque ? InstanceFlag::IsOpaque : InstanceFlag::IsTransparent,
+        .entityID = entity
     };
 
     if (renderer.isVisible) {
@@ -1359,6 +1482,7 @@ void RenderingSystem::CollectInstances(ThreadContext& threadContext, Vault& vaul
         auto& [primitiveRenderer, entity] = primitiveRenderers[i];
 
         CreateInstance(
+            entity,
             vault.GetComponent<Transform>(entity),
             primitiveRenderer,
             vault.TryGetComponent<DynamicRigidBody>(entity),
@@ -1375,6 +1499,7 @@ void RenderingSystem::CollectInstances(ThreadContext& threadContext, Vault& vaul
         auto& [physicsNPC, entity] = physicsNPCs[i];
 
         CreateInstance(
+            entity,
             physicsNPC.transform,
             physicsNPC.primitiveRenderer,
             &physicsNPC.dynamicRigidBody,
@@ -1429,7 +1554,7 @@ void RenderingSystem::UpdateConstantBuffer(uint32 queuedFrameIndex, const Camera
 
     const uint64_t rangeOffset = perThreadQueuedFrames[0].queuedFrames[queuedFrameIndex].globalConstantBufferViewOffsets;
     GlobalConstantBufferLayout* constants = static_cast<GlobalConstantBufferLayout*>(
-        NRI.MapBuffer(*buffers[CONSTANT_BUFFER], rangeOffset, sizeof(GlobalConstantBufferLayout)));
+        NRI.MapBuffer(*buffers[CONSTANT_BUFFER], rangeOffset , sizeof(GlobalConstantBufferLayout)));
 
     if (!constants)
         return;
@@ -1472,7 +1597,7 @@ void RenderingSystem::BuildFrameGraph() {
     // UNDEFINED -> {required state} barrier, which is valid in NRI / Vulkan / D3D12
     // (hardware discards old contents). Avoids tracking actual end-of-frame state
     // across resize / first frame.
-    constexpr nri::AccessLayoutStage initialState = {
+    constexpr nri::AccessLayoutStage initialTextureState = {
         nri::AccessBits::NONE,
         nri::Layout::UNDEFINED,
         nri::StageBits::ALL,
@@ -1549,7 +1674,7 @@ void RenderingSystem::BuildFrameGraph() {
             "SwapchainBackbuffer",
             swapChainTextures[0].texture,
             {}, // placeholder; overwritten by SetImport each frame
-            initialState,
+            initialTextureState,
             finalState);
     }
 
@@ -1562,7 +1687,7 @@ void RenderingSystem::BuildFrameGraph() {
             "SceneDepth",
             textures[DEPTH_TEXTURE],
             views,
-            initialState);
+            initialTextureState);
     }
 
     // Shadow map: written by shadow pass, read by main pass. No closing barrier.
@@ -1575,8 +1700,23 @@ void RenderingSystem::BuildFrameGraph() {
             "ShadowMap",
             textures[SHADOW_MAP_TEXTURE],
             views,
-            initialState);
+            initialTextureState);
     }
+
+#if WITH_EDITOR
+    // Entity selection texture
+    {
+        const TextureViews views = {
+            .colorAttachment = entitySelectionColorAttachment
+        };
+        entitySelectionHandle = frameGraph->ImportTexture(
+            "EntitySelectionTexture",
+            textures[ENTITY_SELECTION_TEXTURE],
+            views,
+            initialTextureState);
+    }
+#endif
+
 
     // StreamInstances: copies the per-frame Instance[] from the gameStreamer's HOST_UPLOAD ring
     // into the persistent InstanceBuffer.
@@ -1629,6 +1769,9 @@ void RenderingSystem::BuildFrameGraph() {
         .ReadsArgumentBuffer(drawCountBufferHandle)
         .ReadsTexture(shadowMapHandle) // shadow map sampled in fragment shader via descriptor set
         .SetColorAttachment(0, swapchainHandle, nri::LoadOp::CLEAR, nri::StoreOp::STORE, CLEAR_COLOR)
+#if WITH_EDITOR
+        .SetColorAttachment(1, entitySelectionHandle, nri::LoadOp::CLEAR, nri::StoreOp::STORE, {0.f})
+#endif
         .SetDepthAttachment(depthHandle, nri::LoadOp::CLEAR, nri::StoreOp::STORE, CLEAR_DEPTH, 0)
         .Execute([this](nri::CommandBuffer& commandBuffer, const nri::RenderingDesc& renderingDesc) {
             NRI.CmdBeginRendering(commandBuffer, renderingDesc);
@@ -1637,7 +1780,15 @@ void RenderingSystem::BuildFrameGraph() {
         })
         .EndPass();
 
+
 #if WITH_EDITOR
+    frameGraph->BeginCopyPass("EntitySelectionPass")
+        .Access(entitySelectionHandle, nri::AccessBits::COPY_SOURCE, nri::Layout::COPY_SOURCE, nri::StageBits::COPY)
+        .Execute([this](nri::CommandBuffer& commandBuffer, const nri::RenderingDesc& renderingDesc) {
+            RecordEntitySelectionPass(commandBuffer);
+        })
+        .EndPass();
+
     // ImGui draw: writes over the main pass output
     frameGraph->BeginGraphicsPass("ImGuiPass")
         .SetColorAttachment(0, swapchainHandle, nri::LoadOp::LOAD, nri::StoreOp::STORE)
@@ -1928,6 +2079,18 @@ void RenderingSystem::Update(ThreadContext& threadContext, Vault& vault) {
 
             NRI.UnmapBuffer(*buffers[READBACK_BUFFER]);
         }
+
+        if (gDetachedFromGame && Input::IsMouseButtonPressed(MouseButtonCode::Left)) {
+            Entity selectedEntity = 0;
+            if (const Entity* data = static_cast<Entity*>(NRI.MapBuffer(*buffers[ENTITY_SELECTION_READBACK_BUFFER], 0, nri::WHOLE_SIZE))) {
+                selectedEntity = *data;
+                NRI.UnmapBuffer(*buffers[ENTITY_SELECTION_READBACK_BUFFER]);
+            }
+
+            gHierarchySelection.selectedEntity = selectedEntity;
+            gHierarchySelection.doubleClickedEntity = false;
+        }
+
 #endif
 
          Camera* activeCamera = gCamera;
@@ -1959,7 +2122,6 @@ void RenderingSystem::Update(ThreadContext& threadContext, Vault& vault) {
         const uint32 recycledSemaphoreIndex = frameIndex % swapChainTextures.GetSize();
         swapChainAcquireSemaphore = swapChainTextures[recycledSemaphoreIndex].acquireSemaphore;
 
-        uint32 currentSwapChainTextureIndex = 0;
         NRI.AcquireNextTexture(*swapChain, *swapChainAcquireSemaphore, currentSwapChainTextureIndex);
 
         swapChainTexture = &swapChainTextures[currentSwapChainTextureIndex];
@@ -1968,7 +2130,7 @@ void RenderingSystem::Update(ThreadContext& threadContext, Vault& vault) {
         frameContext.constantBias = constantBias;
         frameContext.slopeBias = slopeBias;
 
-        // Host-side constant-buffer update — pure Map/memcpy/Unmap on a HOST_UPLOAD buffer, no
+        // Host-side constant-buffer update, pure Map/memcpy/Unmap on a HOST_UPLOAD buffer, no
         // GPU commands. Must run before the graph executes so passes see this frame's view/proj.
         UpdateConstantBuffer(queuedFrameIndex, activeCamera, shadowProjectionSize);
 

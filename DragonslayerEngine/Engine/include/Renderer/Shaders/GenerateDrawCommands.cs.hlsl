@@ -10,6 +10,7 @@
 // root-constant slot the runtime emulates.
 #define NRI_ENABLE_DRAW_PARAMETERS_EMULATION
 #include "NRI.hlsl"
+#include "Instance.hlsl"
 
 // Must mirror the C++ MeshDesc in RendererCore.hpp (16 bytes).
 struct MeshDesc
@@ -18,18 +19,6 @@ struct MeshDesc
     uint indexCount;
     int  baseVertex;
     uint padding;
-};
-
-// Must mirror the C++ Instance in RendererCore.hpp (160 bytes).
-struct Instance
-{
-    row_major float4x4 modelMatrix;
-    row_major float4x4 normalMatrix;
-    float4 color;
-    uint meshID;
-    uint materialID;
-    uint shaderID;
-    uint flags;
 };
 
 struct BuildDrawsConstants

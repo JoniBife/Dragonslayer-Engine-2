@@ -244,6 +244,7 @@ static void SetupImGui(FreeListAllocator* allocator) {
     io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    //TODO @Fix It currently breaks in-editor movement because ImGui requests editor which removes input from editor systems
     //io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
     constexpr PathString fontPath = gEngineBasePath / "Editor" / "JetBrainsMono-SemiBold.ttf";

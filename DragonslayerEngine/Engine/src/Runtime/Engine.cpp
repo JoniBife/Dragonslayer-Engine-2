@@ -8,6 +8,7 @@
 #include "Editor/Systems/EditorCameraSystem.hpp"
 #include "Editor/Systems/EditorStateSystem.hpp"
 #include "Editor/Systems/EntityHierarchySystem.hpp"
+#include "Editor/Systems/EntityPlacementSystem.hpp"
 #include "Editor/Systems/MemoryUsageSystem.hpp"
 #include "Editor/Systems/OutputLogSystem.hpp"
 #include "Editor/Systems/TimeCapturesSystem.hpp"
@@ -52,6 +53,7 @@ Engine::Engine(const EngineSettings& settings) :
 
 #if WITH_EDITOR
     AddEditorSystem<EntityHierarchySystem>();
+    AddEditorSystem<EntityPlacementSystem>();
     AddEditorSystem<ECSDebugSystem>();
     AddEditorSystem<EditorCameraSystem>();
     AddEditorSystem<EditorStateSystem>();

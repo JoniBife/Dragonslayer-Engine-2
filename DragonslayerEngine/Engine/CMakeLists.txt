@@ -7,6 +7,8 @@ project(Engine)
 # - Proper explicit compiler options
 # - Disabling any editor-only option from release buildings!
 
+option(DS_WITH_EDITOR "Compile Dragonslayer Engine with editor" ON)
+
 # Window system
 option(DS_USE_WAYLAND "Enabled Wayland support for Dragonslayer Engine" OFF)
 option(DS_USE_X11 "Enabled X11 support for Dragonslayer Engine" OFF)
@@ -104,7 +106,7 @@ set(NRI_NVAPI_CUSTOM_PATH "" CACHE STRING "Path to a custom NVAPI library direct
 set(NRI_STREAMER_THREAD_SAFE ON CACHE BOOL "'NRIStreamer' thread safety (OFF is faster)" FORCE)
 
 # Debug & Profiling options
-set(NRI_ENABLE_NVTX_SUPPORT ON CACHE BOOL "Annotations for NVIDIA Nsight Systems" FORCE)
+set(NRI_ENABLE_NVTX_SUPPORT OFF CACHE BOOL "Annotations for NVIDIA Nsight Systems" FORCE)
 set(NRI_ENABLE_DEBUG_NAMES_AND_ANNOTATIONS ON CACHE BOOL "Enable debug names, host and device annotations" FORCE)
 set(NRI_ENABLE_VALIDATION_SUPPORT ON CACHE BOOL "Enable Validation backend (otherwise 'enableNRIValidation' is ignored)" FORCE)
 
@@ -143,7 +145,7 @@ set(NRI_ENABLE_XESS_SDK OFF CACHE BOOL "Enable INTEL XeSS SDK" FORCE)
 # Vendor / Platform Integrations
 set(NRI_ENABLE_NIS_SDK OFF CACHE BOOL "Enable NVIDIA Image Sharpening SDK" FORCE)
 set(NRI_ENABLE_AMDAGS ON CACHE BOOL "Enable AMD AGS library for D3D" FORCE)
-set(NRI_ENABLE_NVAPI ON CACHE BOOL "Enable NVAPI library for D3D" FORCE)
+set(NRI_ENABLE_NVAPI OFF CACHE BOOL "Enable NVAPI library for D3D" FORCE)
 
 add_subdirectory("libs/NRI")
 
@@ -242,10 +244,11 @@ set(SHADERMAKE_GENERAL_ARGS
     --sRegShift 0 --bRegShift 32 --uRegShift 64 --tRegShift 128 # TODO @Review: must be in sync with "VK_BINDING_OFFSETS"
     --sourceDir "${SHADERS_PATH}"
     --ignoreConfigDir
-    -c "${SHADERS_PATH}/Shaders.cfg"
-    -o "${SHADERS_OUTPUT_PATH}"
-    -I "${SHADERS_PATH}"
-    -I "${NRI_SOURCE_DIR}/Include"
+    --config "${SHADERS_PATH}/Shaders.cfg"
+    --out "${SHADERS_OUTPUT_PATH}"
+    --include "${SHADERS_PATH}"
+    --include "${NRI_SOURCE_DIR}/Include"
+    --define "WITH_EDITOR=$<IF:$<BOOL:${DS_WITH_EDITOR}>,1,0>"
 )
 
 set(SHADERMAKE_COMMANDS "")
@@ -303,8 +306,6 @@ add_custom_target(Shaders ALL
 # ----------------------------------------
 # SETUP RUNTIME
 # ----------------------------------------
-
-option(DS_WITH_EDITOR "Compile Dragonslayer Engine with editor" ON)
 
 set(CORE_FILES
     "include/Core/Platform.hpp"
@@ -457,6 +458,7 @@ if(DS_WITH_EDITOR)
         "include/Editor/TimeCapturesManager.hpp"
         "include/Editor/TimeScope.hpp"
         "include/Editor/Systems/EntityHierarchySystem.hpp"
+        "include/Editor/Systems/EntityPlacementSystem.hpp"
         "include/Editor/Systems/ECSDebugSystem.hpp"
         "include/Editor/Systems/EditorCameraSystem.hpp"
         "include/Editor/Systems/EditorStateSystem.hpp"
@@ -474,6 +476,7 @@ if(DS_WITH_EDITOR)
         "src/Editor/ImGuiState.cpp"
         "src/Editor/TimeCapturesManager.cpp"
         "src/Editor/Systems/EntityHierarchySystem.cpp"
+        "src/Editor/Systems/EntityPlacementSystem.cpp"
         "src/Editor/Systems/ECSDebugSystem.cpp"
         "src/Editor/Systems/EditorCameraSystem.cpp"
         "src/Editor/Systems/EditorStateSystem.cpp"

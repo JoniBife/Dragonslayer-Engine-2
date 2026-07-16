@@ -7,6 +7,7 @@ struct Attributes
     float4 PositionWS : TEXCOORD1;
     float3 PositionLS : TEXCOORD2;
     float4 Color      : TEXCOORD3;
+    uint EntityID     : TEXCOORD4;
 };
 
 NRI_RESOURCE(cbuffer, Global, b, 0, 0)
@@ -36,7 +37,14 @@ float LayeredWorldGridMask(float3 position, float3 normal)
     return max(WorldGridMask(position, normal, 4., 2.) * .3, WorldGridMask(position, normal, 1., 1.5) * .1);
 }
 
-float4 main(in Attributes input, bool isFrontFace : SV_IsFrontFace) : SV_Target
+struct PSOutput {
+    float4 Color : SV_Target0;
+#if WITH_EDITOR
+    uint EntityID : SV_Target1;
+#endif
+};
+
+PSOutput main(in Attributes input, bool isFrontFace : SV_IsFrontFace)
 {
     float3 lightDir = float3(-.6, -1., -.6);
 
@@ -49,5 +57,11 @@ float4 main(in Attributes input, bool isFrontFace : SV_IsFrontFace) : SV_Target
     // Gamma correction
     color = pow(abs(color), .4545);
 
-    return float4(color, input.Color.w);
+    PSOutput output;
+    output.Color = float4(color, input.Color.w);
+#if WITH_EDITOR
+    output.EntityID = input.EntityID;
+#endif
+    return output;
+
 }

@@ -42,10 +42,10 @@ constexpr uint32 MAX_COMMAND_BUFFERS_PER_QUEUED_FRAME = 8;
 struct QueuedFrame {
     InlineArray<nri::CommandBuffer*, MAX_COMMAND_BUFFERS_PER_QUEUED_FRAME> commandBuffers = {};
     nri::CommandAllocator* commandAllocator = nullptr;
-    uint32_t globalConstantBufferViewOffsets = 0;
+    uint32 globalConstantBufferViewOffsets = 0;
 };
 
-constexpr size_t QUEUED_FRAME_MAX_NUM = 4;
+constexpr size_t QUEUED_FRAME_MAX_NUM = 3;
 struct PerThreadQueueFrames {
     InlineArray<QueuedFrame, QUEUED_FRAME_MAX_NUM> queuedFrames = {};
 };
@@ -97,7 +97,7 @@ static_assert(sizeof(MeshDesc) == 16, "MeshDesc must be 16 bytes (matches HLSL S
 
 // Per-instance data streamed every frame, read by the bindless VS via SV_StartInstanceLocation.
 // HLSL struct must mirror this exact layout (StructuredBuffer<Instance>).
-struct Instance {
+struct alignas(16) Instance {
     Mat4 modelMatrix;
     Mat4 normalMatrix;
     Vec4 color;
@@ -105,8 +105,10 @@ struct Instance {
     uint32 materialID; // reserved for bindless material (always 0 for now)
     uint32 shaderID; // PSO bucket (0=opaque, 1=transparent, 2=shadow)
     uint32 flags; // bit 0: isVisible, bit 1: castsShadow, bit 2: isOpaque, bit 3: isTransparent
+    uint32 entityID;
 };
-static_assert(sizeof(Instance) == 160, "Instance must be 160 bytes (must match HLSL StructuredBuffer<Instance>)");
+
+static_assert(sizeof(Instance) == 176, "Instance must be 176 bytes (must match HLSL StructuredBuffer<Instance>)");
 
 // Instance flag bits.
 namespace InstanceFlag {
@@ -231,7 +233,7 @@ static void NRIFree(void* userArg, void* memory) {
 
 }
 
-static void NRIMessage(nri::Message messageType, const char* file, uint32_t line, const char* message, void* userArg) {
+static void NRIMessage(nri::Message messageType, const char* file, uint32 line, const char* message, void* userArg) {
 
     char logString[MAX_LOG_LENGTH];
     std::sprintf(logString, "[NRI] %s (%d) : %s\n", file, line, message);
@@ -282,23 +284,18 @@ namespace helper {
     constexpr uint32 GetCountOf(const InlineArray<T, N>& v) {
         return v.GetSize();
     }
-
-    template <typename T, typename U>
-    constexpr uint32 GetOffsetOf(U T::* member) {
-        return (uint32_t)((char*)&((T*)nullptr->*member) - (char*)nullptr);
-    }
 }
 
-struct Annotation {
+struct Annotation final {
     const nri::CoreInterface& m_NRI;
     nri::CommandBuffer& m_CommandBuffer;
 
-    inline Annotation(const nri::CoreInterface& NRI, nri::CommandBuffer& commandBuffer, const char* name)
+    Annotation(const nri::CoreInterface& NRI, nri::CommandBuffer& commandBuffer, const char* name)
         : m_NRI(NRI), m_CommandBuffer(commandBuffer) {
         m_NRI.CmdBeginAnnotation(m_CommandBuffer, name, nri::BGRA_UNUSED);
     }
 
-    inline ~Annotation() {
+    ~Annotation() {
         m_NRI.CmdEndAnnotation(m_CommandBuffer);
     }
 };

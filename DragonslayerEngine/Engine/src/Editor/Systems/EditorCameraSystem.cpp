@@ -24,10 +24,10 @@ void EditorCameraSystem::Update(ThreadContext& threadContext, Vault& vault) {
     if (!threadContext.IsMainThread()) {
         return;
     }
-	if (gDetachedFromGame)
-	{
-	    editorCamera.Move(gTime.unscaledDeltaTime);
-	}
+
+    if (gDetachedFromGame) {
+        editorCamera.Move(gTime.unscaledDeltaTime);
+    }
 
     /*ImGui::Begin("SaveSystem");
 

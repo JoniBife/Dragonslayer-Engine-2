@@ -17,10 +17,9 @@
  * Array container (similar to std::vector)
  * TODO @Review Decide the growth strategy (exponential, linear, etc..)
  * TODO @Perf Revisit how growth works, currently we just allocate again, move and free previous
- * we could have a smart reallocate that checks if the allocator has enough space ahead and this way
- * we don't have to move the elements just extend the allocation
  * - Only supports types that have a move constructor or are trivially movable
  * TODO @Refactor Consider add constexpr initialization list for use with inline array
+ * TODO @Review Consider making the allocator a ref instead of pointer
  */
 template<typename ElementType, typename Allocator>
 class Array {

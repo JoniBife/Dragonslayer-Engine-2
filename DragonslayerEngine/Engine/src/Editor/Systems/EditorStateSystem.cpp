@@ -285,7 +285,7 @@ void EditorStateSystem::Update(ThreadContext& threadContext, Vault& vault) {
 
         if (changedPausedState) {
 
-            if (gTime.paused) {
+            if (gTime.paused && !gDetachedFromGame) {
                 gDetachedFromGame = true;
                 HandleAttachDetach();
             }

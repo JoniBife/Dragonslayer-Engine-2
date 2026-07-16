@@ -2,6 +2,7 @@
 // gLightViewToClip and discards normal/color outputs.
 #define NRI_ENABLE_DRAW_PARAMETERS_EMULATION
 #include "NRI.hlsl"
+#include "Instance.hlsl"
 
 struct Input
 {
@@ -14,17 +15,6 @@ struct Attributes
 };
 
 #ifndef NRI_DXBC
-
-struct Instance
-{
-    row_major float4x4 modelMatrix;
-    row_major float4x4 normalMatrix;
-    float4 color;
-    uint meshID;
-    uint materialID;
-    uint shaderID;
-    uint flags;
-};
 
 NRI_RESOURCE(cbuffer, Global, b, 0, 0)
 {

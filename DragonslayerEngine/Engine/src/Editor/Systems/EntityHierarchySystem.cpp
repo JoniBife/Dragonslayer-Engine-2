@@ -417,19 +417,25 @@ void EntityHierarchySystem::Update(ThreadContext& threadContext, Vault& vault) {
 
                 ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.5f, 0.5f));
 
+                static ImGuiTextFilter textFilter;
                 const char* componentsPopupID = "componentsPopup";
                 // Button uses all available horizontal space
                 if (ImGui::Button("Add Component", ImVec2(-FLT_MIN, 0.0f))) {
                     ImGui::OpenPopup(componentsPopupID);
+                    textFilter.Clear();
                 }
                 ImGui::PopStyleVar();
 
                 if (ImGui::BeginPopup(componentsPopupID))
                 {
+                    // Ensures name input field is immediately on focus
+                    if (ImGui::IsWindowAppearing()) {
+                        ImGui::SetKeyboardFocusHere(0);
+                    }
+
                     ImGui::SetNextItemWidth(-FLT_MIN);
                     ImGui::SetNextItemShortcut(ImGuiMod_Ctrl | ImGuiKey_F, ImGuiInputFlags_Tooltip);
                     ImGui::PushItemFlag(ImGuiItemFlags_NoNavDefaultFocus, true);
-                    static ImGuiTextFilter textFilter;
                     if (ImGui::InputTextWithHint("##Filter", "incl,-excl", textFilter.InputBuf, IM_ARRAYSIZE(textFilter.InputBuf), ImGuiInputTextFlags_EscapeClearsAll))
                         textFilter.Build();
                     ImGui::PopItemFlag();

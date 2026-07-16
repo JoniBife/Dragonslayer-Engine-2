@@ -107,7 +107,7 @@ enum class KeyCode : uint16
 
     // Navigation / editing
     Tab       = GLFW_KEY_TAB,
-    Return    = GLFW_KEY_ENTER,
+    Enter     = GLFW_KEY_ENTER,
     Backspace = GLFW_KEY_BACKSPACE,
     Insert    = GLFW_KEY_INSERT,
     Del       = GLFW_KEY_DELETE,

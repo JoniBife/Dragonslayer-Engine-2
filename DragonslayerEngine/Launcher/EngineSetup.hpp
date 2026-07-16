@@ -9,6 +9,54 @@
 #include "NRIAgilitySDK.h" // This MUST be included here in order for the agility SDK to work
 #endif
 
+FORCE_INLINE EngineSettings SetupEngineSettings(nri::GraphicsAPI GAPI) {
+
+    return{
+        .maxMemory = Gb(1) + Mb(256),
+        .maxGameMemory = Mb(256),
+        .maxMemoryPerThread = Mb(8),
+        .maxTempMemoryPerThread = Mb(16),
+        .maxThreads = std::thread::hardware_concurrency() - 1, // Minus 1 to give some breathing room for the OS
+        .maxGameSystems = 64,
+#if WITH_EDITOR
+        .maxEditorSystems = 32,
+#endif
+
+        .vaultSettings = {
+            .maxMemory = Mb(128),
+            .maxEntities = 65536,
+            .maxComponentTypes = 64,
+        },
+
+        .windowSettings = {
+            .title = "WackyWorks",
+            .maxMemory = Kb(256), // GLFW Seems to only use 89 Kb
+            .width = 2560,
+            .height = 1600,
+        },
+
+        .rendererSettings = {
+            .usedMemory = Mb(32),
+            .graphicsAPI = GAPI,
+            .enableVSync = true,
+#if DS_RELEASE_BUILD
+            .debugAPI = false,
+            .debugNRI = false
+#else
+            .debugAPI = true,
+            .debugNRI = true
+#endif
+        },
+
+        .physicsSettings = {
+            .usedMemory = Mb(256),
+            .scratchMemory = Mb(16), // PhysX requires a multiple of 16
+            .enablePhysicsVisualDebugger = false
+        }
+    };
+}
+
+
 using EngineLoopFunc = void(*)(Engine& engine, ThreadContext& threadContext);
 
 struct ThreadParameters {
@@ -17,7 +65,7 @@ struct ThreadParameters {
     EngineLoopFunc engineLoopFunc;
 };
 
-void RunEngineLoop(Engine& engine, ThreadContext& threadContext, const EngineLoopFunc engineLoopFunc) {
+FORCE_INLINE void RunEngineLoop(Engine& engine, ThreadContext& threadContext, const EngineLoopFunc engineLoopFunc) {
     engine.Start(threadContext);
     threadContext.Sync();
 
@@ -49,49 +97,7 @@ FORCE_INLINE void RunEngine(
         }
     }
 
-    const EngineSettings engineSettings = {
-        .maxMemory = Gb(1) + Mb(256),
-        .maxGameMemory = Mb(256),
-        .maxMemoryPerThread = Mb(8),
-        .maxTempMemoryPerThread = Mb(16),
-        .maxThreads = std::thread::hardware_concurrency() - 1, // Minus 1 to give some breathing room for the OS
-        .maxGameSystems = 64,
-#if WITH_EDITOR
-        .maxEditorSystems = 32,
-#endif
-
-        .vaultSettings = {
-            .maxMemory = Mb(128),
-            .maxEntities = 65536,
-            .maxComponentTypes = 64,
-        },
-
-        .windowSettings = {
-            .title = "WackyWorks",
-            .maxMemory = Kb(256), // GLFW Seems to only use 89 Kb
-            .width = 2560,
-            .height = 1600,
-        },
-
-        .rendererSettings = {
-            .usedMemory = Mb(32),
-            .graphicsAPI = api,
-            .enableVSync = true,
-#if DS_RELEASE_BUILD
-            .debugAPI = false,
-            .debugNRI = false
-#else
-            .debugAPI = true,
-            .debugNRI = true
-#endif
-        },
-
-        .physicsSettings = {
-            .usedMemory = Mb(256),
-            .scratchMemory = Mb(16), // PhysX requires a multiple of 16
-            .enablePhysicsVisualDebugger = false
-        }
-    };
+    const EngineSettings engineSettings = SetupEngineSettings(api);
 
     FreeListAllocator globalAllocator(engineSettings.maxMemory);
     gGlobalAllocator = &globalAllocator;
