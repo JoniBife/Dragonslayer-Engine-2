@@ -2151,8 +2151,15 @@ void RenderingSystem::Update(ThreadContext& threadContext, Vault& vault) {
         // Host-side constant-buffer update, pure Map/memcpy/Unmap on a HOST_UPLOAD buffer, no
         // GPU commands. Must run before the graph executes so passes see this frame's view/proj.
         {
+            // The scene always has exactly one PixelLightingSettings, on its own entity so it can be
+            // found and tweaked in the editor hierarchy. Created with default values if missing.
             const ContainerView<ComponentEntityPair<PixelLightingSettings>> pixelLightingSettings = vault.GetComponents<PixelLightingSettings>();
-            gPixelLightingSettings = pixelLightingSettings.GetSize() > 0 ? pixelLightingSettings[0].component : PixelLightingSettings{};
+            if (pixelLightingSettings.GetSize() > 0) {
+                gPixelLightingSettings = pixelLightingSettings[0].component;
+            } else {
+                const Entity settingsEntity = vault.CreateEntity("Pixel Lighting Settings");
+                gPixelLightingSettings = vault.EmplaceComponent<PixelLightingSettings>(settingsEntity);
+            }
         }
         UpdateConstantBuffer(queuedFrameIndex, activeCamera, shadowProjectionSize);
 
