@@ -82,6 +82,26 @@ void PL_SampleMaterial(uint2 id, float3 baseColor, out float3 albedo, out float 
     roughness = PL_ROUGHNESS;
 }
 
+// Snaps a surface position to the centre of a world-space texel grid, used to pixelate the shadows
+// received by regular (non pixel-lit) surfaces. The grid is laid out on the two world axes most
+// parallel to the surface, and the snapped point is slid back onto the surface plane along the
+// remaining axis so the shadow lookup stays on the surface.
+float3 PL_SnapToWorldTexel(float3 p, float3 n, float texelSize)
+{
+    texelSize = max(texelSize, 1e-4);
+    float3 snapped = (floor(p / texelSize) + 0.5) * texelSize;
+    float3 an = abs(n);
+
+    if (an.x >= an.y && an.x >= an.z) {
+        snapped.x = p.x - (n.y * (snapped.y - p.y) + n.z * (snapped.z - p.z)) / n.x;
+    } else if (an.y >= an.z) {
+        snapped.y = p.y - (n.x * (snapped.x - p.x) + n.z * (snapped.z - p.z)) / n.y;
+    } else {
+        snapped.z = p.z - (n.x * (snapped.x - p.x) + n.y * (snapped.y - p.y)) / n.z;
+    }
+    return snapped;
+}
+
 float PL_Quantize(float x, int bands)
 {
     if (bands <= 0) return x;

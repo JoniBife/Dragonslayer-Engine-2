@@ -66,7 +66,8 @@ struct GlobalConstantBufferLayout {
     float gLightPadding;
     int32 gLightBands; // Pixel lighting diffuse quantisation steps (0 = smooth)
     int32 gSpecularBands; // Pixel lighting specular quantisation steps (0 = smooth)
-    float gPixelLightingPadding[2];
+    int32 gPixelateShadows; // Snap shadow lookups of regular surfaces to a world-space texel grid
+    float gShadowTexelSize; // World size of one shadow texel
 };
 
 struct ConstantBufferLayout {

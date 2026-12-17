@@ -27,7 +27,8 @@ NRI_RESOURCE(cbuffer, Global, b, 0, 0)
     float gLightPadding;
     int gLightBands;     // Pixel lighting diffuse steps, set from the PixelLightingSettings component
     int gSpecularBands;  // Pixel lighting specular steps, set from the PixelLightingSettings component
-    float2 gPixelLightingPadding;
+    int gPixelateShadows; // Snap shadow lookups of regular surfaces to a world-space texel grid
+    float gShadowTexelSize; // World size of one shadow texel
 };
 
 NRI_RESOURCE(SamplerState, gLinearClamp, s, 0, 1);
@@ -134,7 +135,12 @@ PSOutput main(in Attributes input)
     } else {
         float diff = dot(input.Normal, normalize(-lightDir)) * .5;
 
-        float shadow = SampleShadowMap(input.PositionWS, input.Normal);
+        float4 shadowPositionWS = input.PositionWS;
+        if (gPixelateShadows != 0) {
+            // One shadow value per world-space texel, so cast shadows get the same pixelated edges
+            shadowPositionWS.xyz = PL_SnapToWorldTexel(input.PositionWS.xyz, input.Normal, gShadowTexelSize);
+        }
+        float shadow = SampleShadowMap(shadowPositionWS, input.Normal);
 
         color = (input.Color * diff + input.Color * .5).xyz * (1. - shadow * .5);
 

@@ -1581,6 +1581,8 @@ void RenderingSystem::UpdateConstantBuffer(uint32 queuedFrameIndex, const Camera
 
     constants->gLightBands = gPixelLightingSettings.lightBands;
     constants->gSpecularBands = gPixelLightingSettings.specularBands;
+    constants->gPixelateShadows = gPixelLightingSettings.pixelateShadows ? 1 : 0;
+    constants->gShadowTexelSize = gPixelLightingSettings.shadowTexelSize;
 
     // Center shadow volume around visible camera region
     const Vec3 shadowCenter = camera->GetPosition() + camera->GetForward() * shadowProjectionSize * .5f;
