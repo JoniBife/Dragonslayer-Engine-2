@@ -1,4 +1,5 @@
 #include "NRI.hlsl"
+#include "PixelLighting.hlsl"
 
 struct Attributes
 {
@@ -8,6 +9,12 @@ struct Attributes
     float3 PositionLS : TEXCOORD2;
     float4 Color      : TEXCOORD3;
     uint EntityID     : TEXCOORD4;
+    nointerpolation uint PixelLit          : TEXCOORD5;
+    float3 LocalPos                        : TEXCOORD6;
+    nointerpolation float3 ObjectCenterWS  : TEXCOORD7;
+    nointerpolation float3 NormalRow0      : TEXCOORD8;
+    nointerpolation float3 NormalRow1      : TEXCOORD9;
+    nointerpolation float3 NormalRow2      : TEXCOORD10;
 };
 
 NRI_RESOURCE(cbuffer, Global, b, 0, 0)
@@ -100,13 +107,32 @@ PSOutput main(in Attributes input)
 {
     float3 lightDir = float3(-.6, -1., -.6);
 
-    float diff = dot(input.Normal, normalize(-lightDir)) * .5;
+    float3 color;
 
-    float shadow = SampleShadowMap(input.PositionWS, input.Normal);
+    if (input.PixelLit != 0u) {
+        // Per-texel lighting: one flat shade per texel, shadow sampled at the texel centre too
+        float3 texelCenterWS, texelNormalWS, lit, ambient;
+        PL_ShadeTexel(
+            input.LocalPos,
+            input.NormalRow0, input.NormalRow1, input.NormalRow2,
+            input.ObjectCenterWS,
+            input.PositionWS.xyz,
+            input.Color.xyz,
+            gCameraPos,
+            lightDir,
+            texelCenterWS, texelNormalWS, lit, ambient);
 
-    float3 color = (input.Color * diff + input.Color * .5).xyz * (1. - shadow * .5);
+        float shadow = SampleShadowMap(float4(texelCenterWS, 1.), texelNormalWS);
+        color = ambient + lit * (1. - shadow * PL_SHADOW_STRENGTH);
+    } else {
+        float diff = dot(input.Normal, normalize(-lightDir)) * .5;
 
-    color = lerp(color, float3(0.0, 0.0, 0.0), LayeredWorldGridMask(input.PositionLS, input.Normal));
+        float shadow = SampleShadowMap(input.PositionWS, input.Normal);
+
+        color = (input.Color * diff + input.Color * .5).xyz * (1. - shadow * .5);
+
+        color = lerp(color, float3(0.0, 0.0, 0.0), LayeredWorldGridMask(input.PositionLS, input.Normal));
+    }
 
     // Gamma correction
     color = pow(abs(color), .4545);

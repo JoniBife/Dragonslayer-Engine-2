@@ -20,7 +20,20 @@ struct Attributes
     float3 PositionLS : TEXCOORD2;
     float4 Color      : TEXCOORD3;
     uint EntityID     : TEXCOORD4;
+    // Pixel lighting experiment (see PixelLighting.hlsl). Appended after the existing outputs so
+    // the other pixel shaders that read a prefix of this struct keep working unchanged.
+    nointerpolation uint PixelLit          : TEXCOORD5;
+    float3 LocalPos                        : TEXCOORD6;
+    nointerpolation float3 ObjectCenterWS  : TEXCOORD7;
+    nointerpolation float3 NormalRow0      : TEXCOORD8;
+    nointerpolation float3 NormalRow1      : TEXCOORD9;
+    nointerpolation float3 NormalRow2      : TEXCOORD10;
 };
+
+// Pixel lighting experiment: every Sphere primitive (meshID 2) is shaded per texel.
+// Set to 0 to go back to the regular forward shading everywhere.
+#define DS_PIXEL_LIT_SPHERES 1
+#define DS_SPHERE_MESH_ID 2
 
 #ifndef NRI_DXBC
 
@@ -56,6 +69,13 @@ Attributes main(in Input input, NRI_DECLARE_DRAW_PARAMETERS)
     output.Normal = normalize(mul(inst.normalMatrix, float4(input.Normal, 1)).xyz);
     output.Color = inst.color;
     output.EntityID = inst.entityID; // TODO @Review should this be here even if not in editor?
+
+    output.PixelLit = (DS_PIXEL_LIT_SPHERES && inst.meshID == DS_SPHERE_MESH_ID) ? 1u : 0u;
+    output.LocalPos = input.Position;
+    output.ObjectCenterWS = mul(inst.modelMatrix, float4(0, 0, 0, 1)).xyz;
+    output.NormalRow0 = inst.normalMatrix[0].xyz;
+    output.NormalRow1 = inst.normalMatrix[1].xyz;
+    output.NormalRow2 = inst.normalMatrix[2].xyz;
 
     return output;
 }
