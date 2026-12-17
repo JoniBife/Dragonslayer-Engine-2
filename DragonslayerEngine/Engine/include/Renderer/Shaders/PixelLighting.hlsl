@@ -13,11 +13,10 @@
 #ifndef PIXEL_LIGHTING_HLSL
 #define PIXEL_LIGHTING_HLSL
 
+// Band counts (diffuse / specular quantisation) come from the PixelLightingSettings component.
 // ---- Tweakables -------------------------------------------------------------------------------
 #define PL_TEXELS_U        64      // texels around the equator
 #define PL_TEXELS_V        32      // texels from pole to pole
-#define PL_LIGHT_BANDS     4       // diffuse quantisation steps (0 = no quantisation)
-#define PL_SPEC_BANDS      3       // specular quantisation steps (0 = no quantisation)
 #define PL_ROUGHNESS       0.45    // single roughness for the whole surface (0 = mirror, 1 = matte)
 #define PL_AMBIENT         0.28
 #define PL_SHADOW_STRENGTH 0.6
@@ -103,6 +102,8 @@ float3 PL_ShadeTexel(
     float3 baseColor,
     float3 cameraPos,
     float3 lightDirWS,          // direction the light travels (pointing away from the light)
+    int lightBands,             // diffuse quantisation steps (0 = smooth)
+    int specularBands,          // specular quantisation steps (0 = smooth)
     out float3 texelCenterWS,   // snapped position, use it for the shadow lookup
     out float3 texelNormalWS,
     out float3 litNoShadow,
@@ -131,12 +132,12 @@ float3 PL_ShadeTexel(
     float3 H = normalize(L + V);
 
     float ndl = saturate(dot(n, L));
-    float diffuse = PL_Quantize(ndl, PL_LIGHT_BANDS);
+    float diffuse = PL_Quantize(ndl, lightBands);
 
     float specPower = lerp(256.0, 4.0, roughness);
     float specIntensity = (1.0 - roughness) * 1.4;
     float spec = pow(saturate(dot(n, H)), specPower) * specIntensity * step(0.0, ndl);
-    spec = PL_Quantize(saturate(spec), PL_SPEC_BANDS);
+    spec = PL_Quantize(saturate(spec), specularBands);
 
     ambientTerm = albedo * PL_AMBIENT;
     litNoShadow = albedo * diffuse + spec.xxx;

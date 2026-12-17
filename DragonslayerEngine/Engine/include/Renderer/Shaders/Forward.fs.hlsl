@@ -25,6 +25,9 @@ NRI_RESOURCE(cbuffer, Global, b, 0, 0)
     float gPadding;
     float3 gLightDir; // Direction the directional light travels in (normalised), rotates over time
     float gLightPadding;
+    int gLightBands;     // Pixel lighting diffuse steps, set from the PixelLightingSettings component
+    int gSpecularBands;  // Pixel lighting specular steps, set from the PixelLightingSettings component
+    float2 gPixelLightingPadding;
 };
 
 NRI_RESOURCE(SamplerState, gLinearClamp, s, 0, 1);
@@ -122,6 +125,8 @@ PSOutput main(in Attributes input)
             input.Color.xyz,
             gCameraPos,
             lightDir,
+            gLightBands,
+            gSpecularBands,
             texelCenterWS, texelNormalWS, lit, ambient);
 
         float shadow = SampleShadowMap(float4(texelCenterWS, 1.), texelNormalWS);

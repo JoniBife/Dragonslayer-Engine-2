@@ -64,6 +64,9 @@ struct GlobalConstantBufferLayout {
     float gPadding;
     Vec3 gLightDir; // Direction the directional light travels in (normalised)
     float gLightPadding;
+    int32 gLightBands; // Pixel lighting diffuse quantisation steps (0 = smooth)
+    int32 gSpecularBands; // Pixel lighting specular quantisation steps (0 = smooth)
+    float gPixelLightingPadding[2];
 };
 
 struct ConstantBufferLayout {

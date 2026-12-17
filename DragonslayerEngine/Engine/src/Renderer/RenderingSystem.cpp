@@ -10,6 +10,7 @@
 #include "Core/Window.hpp"
 #include "Renderer/BasicPrimitives.hpp"
 #include "Renderer/Components/PrimitiveRenderer.hpp"
+#include "Renderer/Components/PixelLightingSettings.hpp"
 #include "Renderer/NRIWindowCreation.hpp"
 #include "Runtime/Components/Transform.hpp"
 
@@ -1552,6 +1553,9 @@ void RenderingSystem::CollectInstances(ThreadContext& threadContext, Vault& vaul
     threadContext.Sync();
 }
 
+// Copied every frame from the scene's PixelLightingSettings component (defaults if the scene has none)
+static PixelLightingSettings gPixelLightingSettings;
+
 void RenderingSystem::UpdateConstantBuffer(uint32 queuedFrameIndex, const Camera* camera, float shadowProjectionSize) {
 
     const uint64_t rangeOffset = perThreadQueuedFrames[0].queuedFrames[queuedFrameIndex].globalConstantBufferViewOffsets;
@@ -1574,6 +1578,9 @@ void RenderingSystem::UpdateConstantBuffer(uint32 queuedFrameIndex, const Camera
     const float lightAzimuth = LIGHT_START_AZIMUTH + lightTime * LIGHT_ROTATION_SPEED;
     const Vec3 lightDir = Vec3(cosf(lightAzimuth) * LIGHT_HORIZONTAL_LENGTH, -1.0f, sinf(lightAzimuth) * LIGHT_HORIZONTAL_LENGTH).Normalize();
     constants->gLightDir = lightDir;
+
+    constants->gLightBands = gPixelLightingSettings.lightBands;
+    constants->gSpecularBands = gPixelLightingSettings.specularBands;
 
     // Center shadow volume around visible camera region
     const Vec3 shadowCenter = camera->GetPosition() + camera->GetForward() * shadowProjectionSize * .5f;
@@ -2143,6 +2150,10 @@ void RenderingSystem::Update(ThreadContext& threadContext, Vault& vault) {
 
         // Host-side constant-buffer update, pure Map/memcpy/Unmap on a HOST_UPLOAD buffer, no
         // GPU commands. Must run before the graph executes so passes see this frame's view/proj.
+        {
+            const ContainerView<ComponentEntityPair<PixelLightingSettings>> pixelLightingSettings = vault.GetComponents<PixelLightingSettings>();
+            gPixelLightingSettings = pixelLightingSettings.GetSize() > 0 ? pixelLightingSettings[0].component : PixelLightingSettings{};
+        }
         UpdateConstantBuffer(queuedFrameIndex, activeCamera, shadowProjectionSize);
 
         // Hand the rotating swapchain backbuffer to the FrameGraph and execute the baked passes.

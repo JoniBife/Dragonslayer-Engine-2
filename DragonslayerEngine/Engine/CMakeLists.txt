@@ -389,6 +389,7 @@ set(RENDERER_FILES
     "include/Renderer/BasicPrimitives.hpp"
     "include/Renderer/NRIWindowCreation.hpp"
     "include/Renderer/Components/PrimitiveRenderer.hpp"
+    "include/Renderer/Components/PixelLightingSettings.hpp"
     "include/Renderer/FrameGraph/Handles.hpp"
     "include/Renderer/FrameGraph/FrameGraph.hpp"
 
