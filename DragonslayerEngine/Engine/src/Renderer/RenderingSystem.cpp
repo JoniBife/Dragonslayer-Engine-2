@@ -1,6 +1,8 @@
 #include "Renderer/RenderingSystem.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 
 #include "Core/Containers/ArrayHelper.hpp"
 #include "Core/EngineGlobals.hpp"
@@ -1562,7 +1564,16 @@ void RenderingSystem::UpdateConstantBuffer(uint32 queuedFrameIndex, const Camera
     constants->gViewToClip = camera->GetProjection() * camera->GetView();
     constants->gCameraPos = camera->GetPosition();
 
-    const Vec3 lightDir = Vec3(-0.6f, -1.0f, -0.6f).Normalize();
+    // Directional light slowly orbits around the vertical axis, keeping its elevation.
+    // Set LIGHT_ROTATION_SPEED to 0 for the old static light.
+    constexpr float LIGHT_ROTATION_SPEED = 0.35f; // Radians per second (~18 seconds per full turn)
+    constexpr float LIGHT_START_AZIMUTH = 3.92699f; // 225 degrees, matches the old (-0.6, -1, -0.6) direction
+    constexpr float LIGHT_HORIZONTAL_LENGTH = 0.84853f; // Length of (-0.6, -0.6)
+    static const auto lightStartTime = std::chrono::steady_clock::now();
+    const float lightTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - lightStartTime).count();
+    const float lightAzimuth = LIGHT_START_AZIMUTH + lightTime * LIGHT_ROTATION_SPEED;
+    const Vec3 lightDir = Vec3(cosf(lightAzimuth) * LIGHT_HORIZONTAL_LENGTH, -1.0f, sinf(lightAzimuth) * LIGHT_HORIZONTAL_LENGTH).Normalize();
+    constants->gLightDir = lightDir;
 
     // Center shadow volume around visible camera region
     const Vec3 shadowCenter = camera->GetPosition() + camera->GetForward() * shadowProjectionSize * .5f;

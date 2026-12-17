@@ -23,6 +23,8 @@ NRI_RESOURCE(cbuffer, Global, b, 0, 0)
     row_major float4x4 gLightViewToClip;
     float3 gCameraPos;
     float gPadding;
+    float3 gLightDir; // Direction the directional light travels in (normalised), rotates over time
+    float gLightPadding;
 };
 
 NRI_RESOURCE(SamplerState, gLinearClamp, s, 0, 1);
@@ -63,7 +65,7 @@ float SampleShadowMap(float4 positionWS, float3 normal) {
         return 0.;
     }
 
-    float3 lightDir = float3(-.6, -1., -.6);
+    float3 lightDir = gLightDir;
 
     float bias = max(0.005 * (1.0 - dot(normal, lightDir)), 0.0005);
     bias = 0.001f;
@@ -105,7 +107,7 @@ struct PSOutput {
 [earlydepthstencil]
 PSOutput main(in Attributes input)
 {
-    float3 lightDir = float3(-.6, -1., -.6);
+    float3 lightDir = gLightDir;
 
     float3 color;
 

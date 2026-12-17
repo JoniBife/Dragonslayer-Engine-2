@@ -62,6 +62,8 @@ struct GlobalConstantBufferLayout {
     Mat4 gLightViewToClip;
     Vec3 gCameraPos;
     float gPadding;
+    Vec3 gLightDir; // Direction the directional light travels in (normalised)
+    float gLightPadding;
 };
 
 struct ConstantBufferLayout {

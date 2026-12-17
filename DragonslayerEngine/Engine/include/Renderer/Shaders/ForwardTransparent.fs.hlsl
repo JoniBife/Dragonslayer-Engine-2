@@ -16,6 +16,8 @@ NRI_RESOURCE(cbuffer, Global, b, 0, 0)
     row_major float4x4 gLightViewToClip;
     float3 gCameraPos;
     float gPadding;
+    float3 gLightDir; // Direction the directional light travels in (normalised), rotates over time
+    float gLightPadding;
 };
 
 float WorldGridMask(float3 position, float3 normal, float cellSize, float lineWidth)
@@ -46,7 +48,7 @@ struct PSOutput {
 
 PSOutput main(in Attributes input, bool isFrontFace : SV_IsFrontFace)
 {
-    float3 lightDir = float3(-.6, -1., -.6);
+    float3 lightDir = gLightDir;
 
     float3 shadingNormal = isFrontFace ? input.Normal : -input.Normal;
     float diff = dot(shadingNormal, normalize(-lightDir)) * .5;
