@@ -9,6 +9,9 @@ extern ENGINE_API class Engine* gEngine;
 // Global time, gets updated by the time system
 extern ENGINE_API struct Time gTime;
 
+// Whether physics-driven entities are displayed interpolated between the last two physics updates.
+extern ENGINE_API bool gInterpolateWithPhysics;
+
 // The main allocator from where all the memory comes from
 extern ENGINE_API class FreeListAllocator* gGlobalAllocator;
 

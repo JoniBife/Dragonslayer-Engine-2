@@ -227,7 +227,9 @@ static ImGuiKey RemapKey(int32 key) {
 #endif
 
 static constexpr size_t CalculateRequiredInputMemory() {
-    return sizeof(InputState) * (static_cast<size_t>(KeyCode::NUM) + static_cast<size_t>(MouseButtonCode::NUM));
+    // The NUM enum values map to GLFW_KEY_LAST/GLFW_MOUSE_BUTTON_LAST which are inclusive indices, hence the +1
+    return sizeof(InputState) *
+           ((static_cast<size_t>(KeyCode::NUM) + 1) + (static_cast<size_t>(MouseButtonCode::NUM) + 1));
 }
 
 #if WITH_EDITOR
@@ -245,21 +247,25 @@ static void GLFWKeyCallback(GLFWwindow* glfwWindow, int key, int scancode, int a
         return; // Do nothing in such case!
     }
 
+    GLFWState* glfwState = static_cast<GLFWState*>(glfwGetWindowUserPointer(glfwWindow));
+    Input::State& inputState = *static_cast<Input::State*>(glfwState->inputState);
+
+    const InputState newKeyState = static_cast<InputState>(action);
+    InputState& cachedKeyState = inputState.keyStates[key];
+
 #if WITH_EDITOR
     if (!ImGuiWantsKeyboardInput() || !gDetachedFromGame) {
 #endif
-        GLFWState* glfwState = static_cast<GLFWState*>(glfwGetWindowUserPointer(glfwWindow));
-        Input::State& inputState = *static_cast<Input::State*>(glfwState->inputState);
-
-        const InputState newKeyState = static_cast<InputState>(action);
-        InputState& cachedKeyState = inputState.keyStates[key];
-
         if (newKeyState == InputState::Repeat) {
             cachedKeyState = InputState::Hold;
         } else {
             cachedKeyState = newKeyState;
         }
 #if WITH_EDITOR
+    } else if (newKeyState == InputState::Release && (cachedKeyState == InputState::Press || cachedKeyState == InputState::Hold)) {
+        // Regardless of editor state we always receive release events otherwise keys will get stuck
+        // when state changes while the key is held
+        cachedKeyState = newKeyState;
     }
 #endif
 
@@ -274,21 +280,25 @@ static void GLFWKeyCallback(GLFWwindow* glfwWindow, int key, int scancode, int a
 
 static void GLFWMouseButtonCallback(GLFWwindow* glfwWindow, int button, int action, int mods) {
 
+    GLFWState* glfwState = static_cast<GLFWState*>(glfwGetWindowUserPointer(glfwWindow));
+    Input::State& inputState = *static_cast<Input::State*>(glfwState->inputState);
+
+    const InputState newButtonState = static_cast<InputState>(action);
+    InputState& cachedButtonState = inputState.mouseButtonStates[button];
+
 #if WITH_EDITOR
     if (!ImGuiWantsMouseInput() || !gDetachedFromGame) {
 #endif
-        GLFWState* glfwState = static_cast<GLFWState*>(glfwGetWindowUserPointer(glfwWindow));
-        Input::State& inputState = *static_cast<Input::State*>(glfwState->inputState);
-
-        const InputState newButtonState = static_cast<InputState>(action);
-        InputState& cachedButtonState = inputState.keyStates[button];
-
         if (newButtonState == InputState::Repeat) {
             cachedButtonState = InputState::Hold;
         } else {
             cachedButtonState = newButtonState;
         }
 #if WITH_EDITOR
+    } else if (newButtonState == InputState::Release && (cachedButtonState == InputState::Press || cachedButtonState == InputState::Hold)) {
+        // Regardless of editor state we always receive release events otherwise buttons will get stuck
+        // when state changes while the button is being held
+        cachedButtonState = newButtonState;
     }
 #endif
 
@@ -356,8 +366,8 @@ Input* Input::instance = nullptr;
 Input::Input(GLFWwindow* window, FreeListAllocator& parentAllocator) :
     glfwWindow(window),
     allocator(parentAllocator, CalculateRequiredInputMemory()),
-    state({static_cast<size_t>(KeyCode::NUM), &allocator, InputState::None},
-          {static_cast<size_t>(MouseButtonCode::NUM), &allocator, InputState::None}) {
+    state({static_cast<size_t>(KeyCode::NUM) + 1, &allocator, InputState::None},
+          {static_cast<size_t>(MouseButtonCode::NUM) + 1, &allocator, InputState::None}) {
 
     ASSERT(instance == nullptr, "There is more than one instance of Input");
 
@@ -461,13 +471,13 @@ bool Input::IsKeyReleased(const KeyCode keyCode) {
 bool Input::IsMouseButtonPressed(const MouseButtonCode mouseButtonCode) {
     ASSERT(instance != nullptr);
     RETURN_X_IF_INPUT_DISABLED(false)
-    return instance->state.keyStates[static_cast<uint32>(mouseButtonCode)] == InputState::Press;
+    return instance->state.mouseButtonStates[static_cast<uint32>(mouseButtonCode)] == InputState::Press;
 }
 
 bool Input::IsMouseButtonHeld(const MouseButtonCode mouseButtonCode) {
     ASSERT(instance != nullptr);
     RETURN_X_IF_INPUT_DISABLED(false)
-    return instance->state.keyStates[static_cast<uint32>(mouseButtonCode)] == InputState::Hold;
+    return instance->state.mouseButtonStates[static_cast<uint32>(mouseButtonCode)] == InputState::Hold;
 }
 
 bool Input::IsMouseButtonDown(MouseButtonCode mouseButtonCode) {
@@ -477,7 +487,7 @@ bool Input::IsMouseButtonDown(MouseButtonCode mouseButtonCode) {
 bool Input::IsMouseButtonReleased(const MouseButtonCode mouseButtonCode) {
     ASSERT(instance != nullptr);
     RETURN_X_IF_INPUT_DISABLED(false)
-    return instance->state.keyStates[static_cast<uint32>(mouseButtonCode)] == InputState::Release;
+    return instance->state.mouseButtonStates[static_cast<uint32>(mouseButtonCode)] == InputState::Release;
 }
 bool Input::IsCursorVisible() {
     ASSERT(instance != nullptr);

@@ -50,7 +50,7 @@ FORCE_INLINE EngineSettings SetupEngineSettings(nri::GraphicsAPI GAPI) {
 
         .physicsSettings = {
             .usedMemory = Mb(256),
-            .scratchMemory = Mb(16), // PhysX requires a multiple of 16
+            .scratchMemory = Kb(16) * 4, // PhysX requires a multiple of 16
             .enablePhysicsVisualDebugger = false
         }
     };

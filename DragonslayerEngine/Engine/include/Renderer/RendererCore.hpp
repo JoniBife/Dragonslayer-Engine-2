@@ -52,7 +52,6 @@ struct PerThreadQueueFrames {
 
 struct FrameContext {
     uint32 queuedFrameIndex = 0;
-    bool interpolate = true;
     float constantBias = 0.f;
     float slopeBias = 0.f;
 };
@@ -118,10 +117,10 @@ static_assert(sizeof(Instance) == 176, "Instance must be 176 bytes (must match H
 
 // Instance flag bits.
 namespace InstanceFlag {
-    constexpr uint32 IsVisible = 1u << 0;
-    constexpr uint32 CastsShadow = 1u << 1;
-    constexpr uint32 IsOpaque = 1u << 2;
-    constexpr uint32 IsTransparent = 1u << 3;
+    constexpr uint32 CastsShadow = 1u << 0;
+    constexpr uint32 IsOpaque = 1u << 1;
+    constexpr uint32 IsTransparent = 1u << 2;
+    constexpr uint32 IsVisible = 1u << 3;
 }
 
 // PSO bucket index, matches the per-pass PSO enum in RenderingSystem.cpp.

@@ -120,6 +120,7 @@ private:
     nri::Descriptor* shadowMapSampler = nullptr;
 #if WITH_EDITOR
     nri::Descriptor* entitySelectionColorAttachment = nullptr;
+    nri::Descriptor* swapchainCaptureSRV = nullptr;
 #endif
     nri::QueryPool* queryPool = nullptr;
 
@@ -134,6 +135,7 @@ private:
     nri::Memory* depthTextureMemory = nullptr;
 #if WITH_EDITOR
     nri::Memory* entitySelectionTextureMemory = nullptr;
+    nri::Memory* swapchainCaptureTextureMemory = nullptr;
 #endif
 
     GLFWwindow* glfwWindow = nullptr;
@@ -183,6 +185,7 @@ private:
     TextureHandle swapchainHandle;
 #if WITH_EDITOR
     TextureHandle entitySelectionHandle;
+    TextureHandle swapchainCaptureHandle;
 #endif
     TextureHandle depthHandle;
     TextureHandle shadowMapHandle;

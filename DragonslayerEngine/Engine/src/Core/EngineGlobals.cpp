@@ -9,6 +9,8 @@ Engine* gEngine = nullptr;
 
 Time gTime;
 
+bool gInterpolateWithPhysics = true;
+
 FreeListAllocator* gGlobalAllocator = nullptr;
 
 FreeListAllocator* gGameAllocator = nullptr;

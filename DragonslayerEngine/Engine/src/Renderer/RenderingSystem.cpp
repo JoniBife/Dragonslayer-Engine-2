@@ -24,6 +24,7 @@
 #include "Math/Mat3.hpp"
 #include "Physics/Components/CharacterController.hpp"
 #include "Physics/Components/DynamicRigidBody.hpp"
+#include "Physics/DisplayPose.hpp"
 #include "Renderer/Shader.hpp"
 #include "Renderer/Texture.hpp"
 #include "Runtime/Components/PhysicsNPC.hpp"
@@ -35,7 +36,7 @@ constexpr nri::VKBindingOffsets VK_BINDING_OFFSETS = {0, 128, 32, 64}; // see CM
 constexpr uint32 GLOBAL_DESCRIPTOR_SET = 0;
 constexpr uint32 SHADOWS_DESCRIPTOR_SET = 1;
 constexpr float CLEAR_DEPTH = 1.0f;
-constexpr nri::Color32f CLEAR_COLOR = {0.0f, 0.63f, 1.0f };
+constexpr nri::Color32f CLEAR_COLOR = {0.0f, 0.63f, 1.0f, 1.0f };
 
 constexpr uint32 CONSTANT_BUFFER = 0;
 constexpr uint32 READBACK_BUFFER = 1;
@@ -52,6 +53,9 @@ constexpr uint32 NUM_DEVICE_BUFFERS = 6;    // MESH_INDEX..DRAW_COUNT (all DEVIC
 constexpr uint32 DEPTH_TEXTURE = 0;
 constexpr uint32 SHADOW_MAP_TEXTURE = 1;
 constexpr uint32 ENTITY_SELECTION_TEXTURE = 2;
+#if WITH_EDITOR
+constexpr uint32 SWAPCHAIN_CAPTURE_TEXTURE = 3; // backbuffer copy sampled by ImGui debug widgets
+#endif
 
 // GPU-driven draw generation sizing.
 constexpr uint32 NUM_PSO_BUCKETS = ShaderBucket::Count;
@@ -184,6 +188,7 @@ RenderingSystem::~RenderingSystem() {
 
 #if WITH_EDITOR
         NRI.DestroyDescriptor(entitySelectionColorAttachment);
+        NRI.DestroyDescriptor(swapchainCaptureSRV);
 #endif
 
         for (nri::Texture* texture: textures) {
@@ -202,6 +207,7 @@ RenderingSystem::~RenderingSystem() {
 
 #if WITH_EDITOR
         NRI.FreeMemory(entitySelectionTextureMemory);
+        NRI.FreeMemory(swapchainCaptureTextureMemory);
 #endif
 
         for (nri::Pipeline* pipeline: pipelines) {
@@ -399,6 +405,22 @@ void RenderingSystem::CreateTextures() {
             .type = nri::TextureType::TEXTURE_2D,
             .usage = nri::TextureUsageBits::COLOR_ATTACHMENT,
             .format = nri::Format::R32_UINT,
+            .width = static_cast<nri::Dim_t>(windowWidth),
+            .height = static_cast<nri::Dim_t>(windowHeight),
+            .mipNum = 1,
+        };
+        nri::Texture* texture;
+        NRI_ABORT_ON_FAILURE(NRI.CreateTexture(*device, textureDesc, texture));
+        textures.Add(texture);
+    }
+
+    // Swapchain capture: the backbuffer has no SHADER_RESOURCE usage, so debug widgets
+    // sample this copy instead (filled by SwapchainCapturePass right before ImGuiPass)
+    {
+        const nri::TextureDesc textureDesc = {
+            .type = nri::TextureType::TEXTURE_2D,
+            .usage = nri::TextureUsageBits::SHADER_RESOURCE,
+            .format = swapChainTextures[0].attachmentFormat,
             .width = static_cast<nri::Dim_t>(windowWidth),
             .height = static_cast<nri::Dim_t>(windowHeight),
             .mipNum = 1,
@@ -807,10 +829,16 @@ void RenderingSystem::InitMemory() {
     NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, &depthTextureMemory));
 
     // Remaining textures (shadow map, etc.)
+#if WITH_EDITOR
+    // Depth, entity selection and swapchain capture textures have their own allocations
+    const uint32 sharedTextureNum = textures.GetSize() - 3;
+#else
+    const uint32 sharedTextureNum = textures.GetSize() - 2;
+#endif
     resourceGroupDesc = {
         .memoryLocation = nri::MemoryLocation::DEVICE,
         .textures = &textures[SHADOW_MAP_TEXTURE],
-        .textureNum = textures.GetSize() - 2,
+        .textureNum = sharedTextureNum,
     };
     allocationNum = NRI.CalculateAllocationNumber(*device, resourceGroupDesc);
     NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, memoryAllocations.EmplaceMany(allocationNum, nullptr)));
@@ -832,6 +860,14 @@ void RenderingSystem::InitMemory() {
         .textureNum = 1,
     };
     NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, &entitySelectionTextureMemory));
+
+    // Swapchain capture texture gets its own allocation so it can be freed/recreated on resize
+    resourceGroupDesc = {
+        .memoryLocation = nri::MemoryLocation::DEVICE,
+        .textures = &textures[SWAPCHAIN_CAPTURE_TEXTURE],
+        .textureNum = 1,
+    };
+    NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, &swapchainCaptureTextureMemory));
 #endif
 
 
@@ -894,6 +930,11 @@ void RenderingSystem::InitDescriptors() {
     {
         nri::TextureViewDesc textureViewDesc = {textures[ENTITY_SELECTION_TEXTURE], nri::TextureView::COLOR_ATTACHMENT, nri::Format::R32_UINT};
         NRI_ABORT_ON_FAILURE(NRI.CreateTextureView(textureViewDesc, entitySelectionColorAttachment));
+    }
+
+    {
+        nri::TextureViewDesc textureViewDesc = {textures[SWAPCHAIN_CAPTURE_TEXTURE], nri::TextureView::TEXTURE, swapChainTextures[0].attachmentFormat};
+        NRI_ABORT_ON_FAILURE(NRI.CreateTextureView(textureViewDesc, swapchainCaptureSRV));
     }
 #endif
 
@@ -1254,6 +1295,35 @@ bool RenderingSystem::TryResizeSwapChain() {
         NRI_ABORT_ON_FAILURE(NRI.CreateTextureView(textureViewDesc, depthAttachment));
     }
 
+#if WITH_EDITOR
+    // Recreate swapchain capture texture at new resolution
+    NRI.DestroyDescriptor(swapchainCaptureSRV);
+    NRI.DestroyTexture(textures[SWAPCHAIN_CAPTURE_TEXTURE]);
+    NRI.FreeMemory(swapchainCaptureTextureMemory);
+
+    {
+        const nri::TextureDesc textureDesc = {
+            .type = nri::TextureType::TEXTURE_2D,
+            .usage = nri::TextureUsageBits::SHADER_RESOURCE,
+            .format = swapChainTextures[0].attachmentFormat,
+            .width = static_cast<nri::Dim_t>(windowWidth),
+            .height = static_cast<nri::Dim_t>(windowHeight),
+            .mipNum = 1,
+        };
+        NRI_ABORT_ON_FAILURE(NRI.CreateTexture(*device, textureDesc, textures[SWAPCHAIN_CAPTURE_TEXTURE]));
+
+        nri::ResourceGroupDesc resourceGroupDesc = {
+            .memoryLocation = nri::MemoryLocation::DEVICE,
+            .textures = &textures[SWAPCHAIN_CAPTURE_TEXTURE],
+            .textureNum = 1,
+        };
+        NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, &swapchainCaptureTextureMemory));
+
+        nri::TextureViewDesc textureViewDesc = {textures[SWAPCHAIN_CAPTURE_TEXTURE], nri::TextureView::TEXTURE, swapChainTextures[0].attachmentFormat};
+        NRI_ABORT_ON_FAILURE(NRI.CreateTextureView(textureViewDesc, swapchainCaptureSRV));
+    }
+#endif
+
     // Rebuild the FrameGraph with the new swapchain views + new depth texture/view.
     if (frameGraph) {
         frameGraph->Invalidate();
@@ -1302,13 +1372,8 @@ static void OnMainMenu() {
 #endif
 
 static Mat4 ComputeModelMatrix(const Transform& transform, const DynamicRigidBody* body, bool interpolate) {
-    if (interpolate && body) {
-        // Interpolate between last and current physics update since physics runs at a different frequency than the renderer
-        const Vec3 interpolatedPosition = body->GetInterpolatedPosition(transform.location);
-        const Quat interpolatedRotation = body->GetInterpolatedRotation(transform.rotation);
-        return Mat4::Translation(interpolatedPosition) * interpolatedRotation.ToRotationMatrix() * Mat4::Scaling(transform.scale);
-    }
-    return transform.ToMat4();
+    const DisplayPose pose = ComputeDisplayPose(transform, body, nullptr, interpolate);
+    return Mat4::Translation(pose.location) * pose.rotation.ToRotationMatrix() * Mat4::Scaling(transform.scale);
 }
 
 static Mat4 ComputeNormalMatrix(const Transform& transform, const Mat4& modelMatrix) {
@@ -1356,26 +1421,12 @@ static void ComputeModelAndNormalMatrices(
 
     ASSERT(transform.scale.x > 0.f && transform.scale.y > 0.f && transform.scale.z > 0.f);
 
-    Vec3 translation;
-    Mat3 rotationMatrix;
     Mat3 scalingMatrix = Mat3::Scaling(transform.scale);
 
-    if (interpolate && body) {
-        // Interpolate between last and current physics update since physics runs at a different frequency than the renderer
-        const Vec3 interpolatedPosition = body->GetInterpolatedPosition(transform.location);
-        const Quat interpolatedRotation = body->GetInterpolatedRotation(transform.rotation);
-        translation = interpolatedPosition;
-        rotationMatrix = interpolatedRotation.ToRotationMatrix3x3();
-    } else if (interpolate && characterController) {
-        // Interpolate between last and current physics update since physics runs at a different frequency than the renderer
-        const Vec3 interpolatedPosition = characterController->GetInterpolatedPosition(transform.location);
-        const Quat interpolatedRotation = characterController->GetInterpolatedRotation(transform.rotation);
-        translation = interpolatedPosition;
-        rotationMatrix = interpolatedRotation.ToRotationMatrix3x3();
-    } else {
-        translation = transform.location;
-        rotationMatrix = transform.rotation.ToRotationMatrix3x3();
-    }
+    // Interpolates between last and current physics update since physics runs at a different frequency than the renderer
+    const DisplayPose pose = ComputeDisplayPose(transform, body, characterController, interpolate);
+    const Vec3 translation = pose.location;
+    const Mat3 rotationMatrix = pose.rotation.ToRotationMatrix3x3();
 
     Mat3 rotationScaling = rotationMatrix * scalingMatrix;
     Mat4 rotationScaling4x4 = {
@@ -1422,7 +1473,7 @@ static void CreateInstance(
     Instance& instance) {
 
     Mat4 modelMatrix, normalMatrix;
-    ComputeModelAndNormalMatrices(transform, rigidBody, characterController, modelMatrix, normalMatrix, frameContext.interpolate);
+    ComputeModelAndNormalMatrices(transform, rigidBody, characterController, modelMatrix, normalMatrix, gInterpolateWithPhysics);
 
     const bool isOpaque = renderer.alpha >= 1.f;
 
@@ -1735,6 +1786,18 @@ void RenderingSystem::BuildFrameGraph() {
             views,
             initialTextureState);
     }
+
+    // Swapchain capture texture
+    {
+        const TextureViews views = {
+            .shaderResource = swapchainCaptureSRV
+        };
+        swapchainCaptureHandle = frameGraph->ImportTexture(
+            "SwapchainCapture",
+            textures[SWAPCHAIN_CAPTURE_TEXTURE],
+            views,
+            initialTextureState);
+    }
 #endif
 
 
@@ -1809,9 +1872,24 @@ void RenderingSystem::BuildFrameGraph() {
         })
         .EndPass();
 
+    // Snapshot the backbuffer (scene without UI) so ImGui widgets can sample it
+    frameGraph->BeginCopyPass("SwapchainCapturePass")
+        .Access(swapchainHandle, nri::AccessBits::COPY_SOURCE, nri::Layout::COPY_SOURCE, nri::StageBits::COPY)
+        .Access(swapchainCaptureHandle, nri::AccessBits::COPY_DESTINATION, nri::Layout::COPY_DESTINATION, nri::StageBits::COPY)
+        .Execute([this](nri::CommandBuffer& commandBuffer, const nri::RenderingDesc& renderingDesc) {
+            NRI.CmdCopyTexture(
+                commandBuffer,
+                *textures[SWAPCHAIN_CAPTURE_TEXTURE],
+                nullptr,
+                *swapChainTextures[currentSwapChainTextureIndex].texture,
+                nullptr);
+        })
+        .EndPass();
+
     // ImGui draw: writes over the main pass output
     frameGraph->BeginGraphicsPass("ImGuiPass")
         .SetColorAttachment(0, swapchainHandle, nri::LoadOp::LOAD, nri::StoreOp::STORE)
+        .ReadsTexture(swapchainCaptureHandle)
         .Execute([this](nri::CommandBuffer& commandBuffer, const nri::RenderingDesc& renderingDesc) {
 
             CmdCopyImguiData(commandBuffer, *imguiStreamer);
@@ -1854,8 +1932,8 @@ void RenderingSystem::RecordBuildDrawCommandsPass(nri::CommandBuffer& commandBuf
     };
 
     // Opaque + Transparent buckets filter by inst.shaderID (passFlagMask = 1).
-    dispatchBucket(ShaderBucket::Opaque,      /*flagMask=*/InstanceFlag::IsVisible);
-    dispatchBucket(ShaderBucket::Transparent, /*flagMask=*/InstanceFlag::IsVisible);
+    dispatchBucket(ShaderBucket::Opaque,      /*flagMask=*/0);
+    dispatchBucket(ShaderBucket::Transparent, /*flagMask=*/0);
     // Shadow bucket: instance.shaderID won't match Shadow; the GenerateDrawCommandsCS branch keys on
     // the non-zero flagMask to short-circuit the shaderID filter.
     dispatchBucket(ShaderBucket::Shadow,      /*flagMask=*/InstanceFlag::CastsShadow);
@@ -2092,8 +2170,14 @@ void RenderingSystem::Update(ThreadContext& threadContext, Vault& vault) {
                 ImGui::SliderFloat("Slope Bias", &frameContext.slopeBias, 0.f, 10.f);
                 ImGui::SliderFloat("Shadow Projection Size", &shadowProjectionSize, 10.f, 1000.f);
 
-                ImGui::Checkbox("Interpolate With Physics", &frameContext.interpolate);
+                ImGui::Checkbox("Interpolate With Physics", &gInterpolateWithPhysics);
                 ImGui::Checkbox("Multithreaded Command Recording", &multihreadedRecording);
+
+                if (ImGui::CollapsingHeader("Swapchain Capture")) {
+                    const float previewWidth = ImGui::GetContentRegionAvail().x;
+                    const float previewHeight = previewWidth * static_cast<float>(windowHeight) / static_cast<float>(windowWidth);
+                    ImGui::Image(reinterpret_cast<ImTextureID>(swapchainCaptureSRV), ImVec2(previewWidth, previewHeight));
+                }
             }
             ImGui::End();
 

@@ -9,6 +9,7 @@
 #include "Math/MathAux.hpp"
 #include "Physics/Components/DynamicRigidBody.hpp"
 #include "Physics/Components/CharacterController.hpp"
+#include "Physics/DisplayPose.hpp"
 #include "Renderer/Camera.hpp"
 #include "Runtime/Components/PhysicsNPC.hpp"
 #include "Runtime/Components/Transform.hpp"
@@ -84,13 +85,24 @@ void TransformGizmosSystem::Update(ThreadContext& threadContext, Vault& vault) {
     ImGuizmo::BeginFrame();
     Transform& selectedTransform = *selectedTransformPtr;
 
+    // Physics-driven entities are rendered interpolated between physics updates, so place the gizmo
+    // at the same pose the renderer uses, otherwise it drifts off the entity while it moves
+    const DynamicRigidBody* selectedRigidBody = vault.TryGetComponent<DynamicRigidBody>(gHierarchySelection.selectedEntity);
+    if (!selectedRigidBody) {
+        if (const PhysicsNPC* physicsNpc = vault.TryGetComponent<PhysicsNPC>(gHierarchySelection.selectedEntity)) {
+            selectedRigidBody = &physicsNpc->dynamicRigidBody;
+        }
+    }
+    const CharacterController* selectedCharacterController = vault.TryGetComponent<CharacterController>(gHierarchySelection.selectedEntity);
+    const DisplayPose displayPose = ComputeDisplayPose(selectedTransform, selectedRigidBody, selectedCharacterController);
+
     EditorCamera& editorCam = *gEditorCamera;
 
     // Entity was double-clicked so focus on it
     if (gHierarchySelection.doubleClickedEntity) {
         constexpr float FOCUS_OFFSET = 10.f;
-        editorCam.SetPosition(selectedTransform.location + Vec3::UP * FOCUS_OFFSET - Vec3::FORWARD * FOCUS_OFFSET);
-        editorCam.SetTarget(selectedTransform.location);
+        editorCam.SetPosition(displayPose.location + Vec3::UP * FOCUS_OFFSET - Vec3::FORWARD * FOCUS_OFFSET);
+        editorCam.SetTarget(displayPose.location);
     }
 
     static ImGuizmo::OPERATION selectedOperation(ImGuizmo::TRANSLATE);
@@ -122,7 +134,8 @@ void TransformGizmosSystem::Update(ThreadContext& threadContext, Vault& vault) {
     editorCam.camera.GetProjection().ToOpenGLFormat(projectionMatrix);
 
     float rotationMatrix[16];
-    selectedTransform.ToMat4().ToOpenGLFormat(rotationMatrix);
+    const Mat4 gizmoMatrix = Mat4::Translation(displayPose.location) * displayPose.rotation.ToRotationMatrix() * Mat4::Scaling(selectedTransform.scale.Abs());
+    gizmoMatrix.ToOpenGLFormat(rotationMatrix);
 
     if (gEditorCamera->IsFreeModeEnabled() || gEditorCamera->IsDragModeEnabled())
     {

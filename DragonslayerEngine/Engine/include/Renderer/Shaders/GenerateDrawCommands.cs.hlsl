@@ -35,6 +35,8 @@ NRI_RESOURCE(StructuredBuffer<MeshDesc>, gMeshDescs, t, 1, 0);
 NRI_RESOURCE(RWByteAddressBuffer, gIndirectArgs, u, 0, 0);
 NRI_RESOURCE(RWStructuredBuffer<uint>, gDrawCount, u, 1, 0);
 
+#define IS_VISIBLE_BITMASK 0b0001
+
 [numthreads(64, 1, 1)]
 void main(uint3 dtid : SV_DispatchThreadID)
 {
@@ -43,6 +45,10 @@ void main(uint3 dtid : SV_DispatchThreadID)
         return;
 
     Instance inst = gInstances[gid];
+
+    if (inst.flags < IS_VISIBLE_BITMASK) {
+        return;
+    }
 
     // Bucket filter: each dispatch handles exactly one shader bucket.
     if (inst.shaderID != gConsts.passShaderID)
