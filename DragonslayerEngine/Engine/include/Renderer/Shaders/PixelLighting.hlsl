@@ -7,7 +7,8 @@
 //
 // For now this only targets the built-in sphere primitive, whose surface can be parameterised
 // analytically (equirectangular UVs), so no mesh UVs or texture bindings are required yet.
-// The "texture" (albedo, normal bumps, roughness) is generated procedurally per texel.
+// The surface is a single flat colour; each texel behaves like its own flat face whose
+// normal points straight out of the sphere at the texel centre.
 
 #ifndef PIXEL_LIGHTING_HLSL
 #define PIXEL_LIGHTING_HLSL
@@ -17,7 +18,7 @@
 #define PL_TEXELS_V        32      // texels from pole to pole
 #define PL_LIGHT_BANDS     4       // diffuse quantisation steps (0 = no quantisation)
 #define PL_SPEC_BANDS      3       // specular quantisation steps (0 = no quantisation)
-#define PL_BUMP_STRENGTH   0.35    // how far each texel's normal can tilt
+#define PL_ROUGHNESS       0.45    // single roughness for the whole surface (0 = mirror, 1 = matte)
 #define PL_AMBIENT         0.28
 #define PL_SHADOW_STRENGTH 0.6
 // -----------------------------------------------------------------------------------------------
@@ -74,24 +75,12 @@ PL_Texel PL_GetTexel(float3 localPos)
     return t;
 }
 
-// Procedural "pixel texture": a slightly mottled plate pattern with horizontal lames,
-// darker seams, a highlight row under each seam, and per-texel bumps + roughness.
-void PL_SampleMaterial(uint2 id, float3 baseColor, out float3 albedo, out float2 bump, out float roughness)
+// Flat material: one colour and one roughness for the whole surface. All the per-texel
+// variation comes from the faceted normals below, not from the texture.
+void PL_SampleMaterial(uint2 id, float3 baseColor, out float3 albedo, out float roughness)
 {
-    float n = PL_Hash(id, 1u);
-    uint row = id.y % 4u;
-
-    float tone = lerp(0.82, 1.08, n);
-    if (row == 0u)      tone *= 0.45;   // seam between plates
-    else if (row == 1u) tone *= 1.18;   // lit lip just below the seam
-    albedo = saturate(baseColor * tone);
-
-    bump = float2(PL_Hash(id, 2u), PL_Hash(id, 3u)) * 2.0 - 1.0;
-    if (row == 0u) bump.y -= 0.8;       // seams tilt away so they catch less light
-    if (row == 1u) bump.y += 0.6;       // lips tilt up so they catch more
-
-    roughness = lerp(0.25, 0.95, PL_Hash(id, 4u));
-    if (row == 0u) roughness = 1.0;
+    albedo = baseColor;
+    roughness = PL_ROUGHNESS;
 }
 
 float PL_Quantize(float x, int bands)
@@ -121,11 +110,12 @@ float3 PL_ShadeTexel(
 {
     PL_Texel t = PL_GetTexel(localPos);
 
-    float3 albedo; float2 bump; float roughness;
-    PL_SampleMaterial(t.id, baseColor, albedo, bump, roughness);
+    float3 albedo; float roughness;
+    PL_SampleMaterial(t.id, baseColor, albedo, roughness);
 
-    // Per-texel normal: texel-centre normal tilted by the texel's bump value
-    float3 nOS = normalize(t.centerDirOS + (t.tangentOS * bump.x + t.bitangentOS * bump.y) * PL_BUMP_STRENGTH);
+    // Per-texel normal: each texel acts as its own little flat face, with a normal pointing
+    // straight out of the sphere at the texel's centre.
+    float3 nOS = t.centerDirOS;
 
     float3x3 normalMatrix = float3x3(normalRow0, normalRow1, normalRow2);
     float3 n = normalize(mul(normalMatrix, nOS));
