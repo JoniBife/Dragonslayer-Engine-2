@@ -26,6 +26,8 @@ struct EditorViewport {
     float width = 0.f;
     float height = 0.f;
     bool isHovered = false;
+    // Whether the cursor is over (or dragging) the transform gizmo drawn inside the viewport this frame
+    bool isGizmoHovered = false;
     // Toggled from the Window menu or the window's close button
     bool isOpen = true;
 };

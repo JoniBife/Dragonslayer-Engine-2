@@ -106,6 +106,9 @@ static float GetInputRotation() {
 static Vec2 inputMovement;
 static bool inputJump;
 static bool inputSwing;
+// Mouse rotation accumulated every frame in Update and consumed by the next physics step, since physics runs at a
+// fixed rate (zero or several steps per frame) and would otherwise drop or repeat per frame mouse deltas
+static float inputRotation;
 
 void PlayerSystem::Update(ThreadContext& threadContext, Vault& vault) {
     if (!threadContext.IsMainThread()) {
@@ -119,6 +122,7 @@ void PlayerSystem::Update(ThreadContext& threadContext, Vault& vault) {
     }
 
     inputMovement = GetInputMovement();
+    inputRotation += GetInputRotation();
 
     if (GetInputJump()) {
         inputJump = true;
@@ -154,7 +158,7 @@ void PlayerSystem::PrePhysicsUpdate(ThreadContext& threadContext, Vault& vault) 
     if (playerCamera.directionFromPlayer)
     {
         constexpr float ROTATION_SPEED = 10.f;
-        player.currentRotation += GetInputRotation() * ROTATION_SPEED * gTime.physicsDeltaTime;
+        player.currentRotation += inputRotation * ROTATION_SPEED * MOUSE_INPUT_SCALE;
         player.currentRotation = std::fmod(player.currentRotation, 360.f);
         characterRotation = Quat(-DegreesToRadians(player.currentRotation), Vec3::UP);
         const Vec3 forward = characterRotation.ToRotationMatrix() * Vec3::FORWARD;
@@ -172,6 +176,9 @@ void PlayerSystem::PrePhysicsUpdate(ThreadContext& threadContext, Vault& vault) 
         const float rotationAngle = std::fmod(std::atan2(cameraForward.x, cameraForward.z), 2.f * PI);
         characterRotation = Quat(rotationAngle, Vec3::UP);
     }
+
+    // Consumed by this physics step whichever branch ran, so it cannot build up and jump later
+    inputRotation = 0.f;
 
     rotation = characterRotation;
 

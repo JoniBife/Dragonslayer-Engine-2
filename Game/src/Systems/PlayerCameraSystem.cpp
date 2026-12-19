@@ -87,10 +87,10 @@ void PlayerCameraSystem::Update(ThreadContext& threadContext, Vault& vault) {
 	float requestedZoom = GetInputZoom();
 
 	// Update tracked rotation and zoom
-	camera.rotation += requestedRotation * ROTATION_SPEED * gTime.deltaTime;
+	camera.rotation += requestedRotation * ROTATION_SPEED * MOUSE_INPUT_SCALE;
 	camera.rotation.y = std::clamp(camera.rotation.y, -50.f, 50.f);
     camera.rotation.x = std::fmod(camera.rotation.x, 360.f);
-	camera.zoom = std::clamp(camera.zoom - requestedZoom * ZOOM_SPEED * gTime.deltaTime, 0.2f, 2.f);
+	camera.zoom = std::clamp(camera.zoom - requestedZoom * ZOOM_SPEED * MOUSE_INPUT_SCALE, 0.2f, 2.f);
 
 	// Compute new camera location and orientation based on the rotation and zoom
 	const Vec3 yawAxis = Vec3::UP;

@@ -385,6 +385,7 @@ private:
         nri::CommandBuffer& commandBuffer,
         const Array<CompiledTextureBarrier, FreeListAllocator>& compiledTextureBarriers,
         const Array<CompiledBufferBarrier, FreeListAllocator>& compiledBufferBarriers);
+
     FORCE_INLINE void EmitFinalBarriers(nri::CommandBuffer& commandBuffer) {
         EmitBarriers(commandBuffer, compiledClosingTextureBarriers, compiledClosingBufferBarriers);
     }

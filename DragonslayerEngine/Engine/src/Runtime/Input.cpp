@@ -240,17 +240,24 @@ static FORCE_INLINE bool ImGuiWantsMouseInput() {
 }
 #endif
 
+// A key/button the engine saw go down must also see it go up, even if ImGui captured input in between
+// (e.g. Shift+A opening a popup with a focused text field), otherwise it stays stuck in Press/Hold.
+// Releases of keys the engine never saw pressed stay with ImGui, so typing does not produce stray releases.
+static FORCE_INLINE bool IsReleaseOfHeldInput(int action, InputState cachedState) {
+    return action == GLFW_RELEASE && (cachedState == InputState::Press || cachedState == InputState::Hold);
+}
+
 static void GLFWKeyCallback(GLFWwindow* glfwWindow, int key, int scancode, int action, int mods) {
     if (key == GLFW_KEY_UNKNOWN) {
         return; // Do nothing in such case!
     }
 
-#if WITH_EDITOR
-    if (!ImGuiWantsKeyboardInput() || !gDetachedFromGame) {
-#endif
-        GLFWState* glfwState = static_cast<GLFWState*>(glfwGetWindowUserPointer(glfwWindow));
-        Input::State& inputState = *static_cast<Input::State*>(glfwState->inputState);
+    GLFWState* glfwState = static_cast<GLFWState*>(glfwGetWindowUserPointer(glfwWindow));
+    Input::State& inputState = *static_cast<Input::State*>(glfwState->inputState);
 
+#if WITH_EDITOR
+    if (!ImGuiWantsKeyboardInput() || !gDetachedFromGame || IsReleaseOfHeldInput(action, inputState.keyStates[key])) {
+#endif
         const InputState newKeyState = static_cast<InputState>(action);
         InputState& cachedKeyState = inputState.keyStates[key];
 
@@ -274,12 +281,12 @@ static void GLFWKeyCallback(GLFWwindow* glfwWindow, int key, int scancode, int a
 
 static void GLFWMouseButtonCallback(GLFWwindow* glfwWindow, int button, int action, int mods) {
 
-#if WITH_EDITOR
-    if (!ImGuiWantsMouseInput() || !gDetachedFromGame) {
-#endif
-        GLFWState* glfwState = static_cast<GLFWState*>(glfwGetWindowUserPointer(glfwWindow));
-        Input::State& inputState = *static_cast<Input::State*>(glfwState->inputState);
+    GLFWState* glfwState = static_cast<GLFWState*>(glfwGetWindowUserPointer(glfwWindow));
+    Input::State& inputState = *static_cast<Input::State*>(glfwState->inputState);
 
+#if WITH_EDITOR
+    if (!ImGuiWantsMouseInput() || !gDetachedFromGame || IsReleaseOfHeldInput(action, inputState.keyStates[button])) {
+#endif
         const InputState newButtonState = static_cast<InputState>(action);
         InputState& cachedButtonState = inputState.keyStates[button];
 

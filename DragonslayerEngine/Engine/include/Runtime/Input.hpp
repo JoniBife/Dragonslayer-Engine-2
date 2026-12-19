@@ -9,6 +9,11 @@
 #include "Math/Vec2.hpp"
 
 
+// Mouse movement and scroll are already per frame amounts (more frames -> smaller deltas), so they must not be
+// multiplied by the frame time, otherwise rotations get slower as the framerate goes up (e.g. with vsync off).
+// Speeds applied to them were tuned with vsync on at 60 FPS, so scale by that fixed frame time to keep the same feel.
+constexpr float MOUSE_INPUT_SCALE = 1.f / 60.f;
+
 enum class InputState : uint8 {
 	Release = GLFW_RELEASE, // 0
 	Press = GLFW_PRESS, // 1
@@ -107,7 +112,7 @@ enum class KeyCode : uint16
 
     // Navigation / editing
     Tab       = GLFW_KEY_TAB,
-    Return    = GLFW_KEY_ENTER,
+    Enter     = GLFW_KEY_ENTER,
     Backspace = GLFW_KEY_BACKSPACE,
     Insert    = GLFW_KEY_INSERT,
     Del       = GLFW_KEY_DELETE,
@@ -212,7 +217,9 @@ public:
 	static void SetCursorPosition(const Vec2& position);
 
 	/* Position relative to the upper left corner of the area the game is rendered to.
-	 * In editor builds this is the editor viewport window, otherwise the same as GetCursorPosition */
+	 * In editor builds this is the editor viewport window, otherwise the same as GetCursorPosition
+	 * TODO @Review Consider renaming to something better, its currently confusing
+	 */
 	NO_DISCARD static Vec2 GetGameCursorPosition();
 
 	NO_DISCARD static Vec2 GetCursorDelta();

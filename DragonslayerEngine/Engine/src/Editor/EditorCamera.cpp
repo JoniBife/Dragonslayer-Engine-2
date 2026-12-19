@@ -15,10 +15,10 @@ bool EditorCamera::FreeMovement(float elapsedTime, const Vec2& currMousePosition
 
     if (mouseMovement.Magnitude() > 0.1f) {
 
-        yaw += mouseMovement.x * elapsedTime * rotationSpeed;
+        yaw += mouseMovement.x * MOUSE_INPUT_SCALE * rotationSpeed;
 
         // Minus because the origin of the coordinates is at the top left corner
-        pitch -= mouseMovement.y * elapsedTime * rotationSpeed;
+        pitch -= mouseMovement.y * MOUSE_INPUT_SCALE * rotationSpeed;
 
         // Avoiding float overflow by returning to degrees after a full rotation
         yaw = std::fmod(yaw, 360.0f);
@@ -90,8 +90,8 @@ bool EditorCamera::Drag(float elapsedTime, const Vec2& currMousePosition)
         // TODO @Refactor Improve the way the cursor follows the drag motion, currently
         // if the drag is too quick the cursor will not follow correctly
 
-        camera.SetPosition(camera.GetPosition() - cameraRight * mouseMovement.x * elapsedTime * dragSpeed
-                                                 - cameraUp * mouseMovement.y * elapsedTime * dragSpeed);
+        camera.SetPosition(camera.GetPosition() - cameraRight * mouseMovement.x * MOUSE_INPUT_SCALE * dragSpeed
+                                                 - cameraUp * mouseMovement.y * MOUSE_INPUT_SCALE * dragSpeed);
         performedAction = true;
     }
 
@@ -102,7 +102,7 @@ bool EditorCamera::Zoom(float elapsedTime, float scroll)
 {
     if (scroll != 0.0f) {
 
-        camera.SetPosition(camera.GetPosition() + camera.GetForward().Normalize() * scroll * elapsedTime * zoomSpeed);
+        camera.SetPosition(camera.GetPosition() + camera.GetForward().Normalize() * scroll * MOUSE_INPUT_SCALE * zoomSpeed);
 
         return true;
     }

@@ -10,7 +10,7 @@ DCLASS(EditorCamera, .isDisplayable = true) final {
 
 private:
 	float movementSpeed = 30.0f; // In units (meters) per second
-	float rotationSpeed = 20.0f; // In degrees per second
+	float rotationSpeed = 20.0f; // In degrees per 60 pixels of mouse movement (see MOUSE_INPUT_SCALE)
 	float movementSpeedScrollIncrease = 5.0f; // In units (meters) per second
 	float dragSpeed = 2.0f;
 	float zoomSpeed = 120.0f;

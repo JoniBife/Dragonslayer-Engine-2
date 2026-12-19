@@ -60,6 +60,9 @@ void TransformGizmosSystem::Update(ThreadContext& threadContext, Vault& vault) {
         return;
     }
 
+    // Set again below if a gizmo is drawn and hovered this frame
+    gEditorViewport.isGizmoHovered = false;
+
     if (!gDetachedFromGame) {
         return;
     }
@@ -138,6 +141,7 @@ void TransformGizmosSystem::Update(ThreadContext& threadContext, Vault& vault) {
     ImGuizmo::SetDrawlist();
     ImGuizmo::SetRect(gEditorViewport.x, gEditorViewport.y, gEditorViewport.width, gEditorViewport.height);
     const bool manipulated = ImGuizmo::Manipulate(viewMatrix, projectionMatrix, selectedOperation, selectedCoordinateSystem, rotationMatrix, nullptr);
+    gEditorViewport.isGizmoHovered = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
     ImGui::End();
 
     if (manipulated) {

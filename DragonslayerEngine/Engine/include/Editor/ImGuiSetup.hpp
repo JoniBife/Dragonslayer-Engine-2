@@ -246,6 +246,7 @@ static void SetupImGui(FreeListAllocator* allocator) {
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     // Dragging inside a window (e.g. the editor viewport) must not move it, only its title bar / tab does
     io.ConfigWindowsMoveFromTitleBarOnly = true;
+    //TODO @Fix It currently breaks in-editor movement because ImGui requests editor which removes input from editor systems
     //io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
     constexpr PathString fontPath = gEngineBasePath / "Editor" / "JetBrainsMono-SemiBold.ttf";

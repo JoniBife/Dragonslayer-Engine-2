@@ -445,7 +445,7 @@ void WeaponEditorSystem::Update(ThreadContext& threadContext, Vault& vault) {
     }
 
     // Done editing press Enter to finalize weapon
-    if (Input::IsKeyPressed(KeyCode::Return) && weaponEditor.numModules > 0) {
+    if (Input::IsKeyPressed(KeyCode::Enter) && weaponEditor.numModules > 0) {
         SpawnWeapon(vault, weaponEditor);
         return;
     }
