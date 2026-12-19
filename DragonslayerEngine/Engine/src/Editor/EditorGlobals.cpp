@@ -8,3 +8,5 @@ EditorCamera* gEditorCamera = nullptr;
 bool gIsPlayingGame = false;
 
 bool gDetachedFromGame = true;
+
+EditorViewport gEditorViewport = {};

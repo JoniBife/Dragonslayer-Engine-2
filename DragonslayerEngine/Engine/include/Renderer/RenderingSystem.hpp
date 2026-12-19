@@ -144,6 +144,13 @@ private:
     nri::Imgui* imguiRenderer = nullptr;
     nri::Streamer* imguiStreamer = nullptr;
     GLFWcursor* mouseCursors[ImGuiMouseCursor_COUNT] = {};
+
+    // Offscreen color target the scene is rendered into, displayed inside the editor viewport window
+    nri::Texture* sceneColorTexture = nullptr;
+    nri::Memory* sceneColorMemory = nullptr;
+    nri::Descriptor* sceneColorAttachment = nullptr;
+    nri::Descriptor* sceneColorShaderResource = nullptr;
+    TextureHandle sceneColorHandle;
 #endif
 
     // Game-data streamer: per-frame Instance[] uploads (and any future transient game data).
@@ -185,6 +192,10 @@ private:
 
     FrameContext frameContext;
 
+    // False when nothing would show the scene this frame (editor viewport closed),
+    // in which case instance collection and the scene passes are skipped
+    bool shouldRenderScene = true;
+
 public:
     RenderingSystem(const RendererSettings& settings);
     // Initialization is separated from constructor where it can be performed by multiple threads
@@ -216,6 +227,15 @@ private:
     void LatencySleep();
 
     bool TryResizeSwapChain();
+    // Recreates the resolution dependent render targets (depth, editor scene color) and rebuilds the FrameGraph
+    void ResizeRenderTargets(uint32 width, uint32 height);
+    void CreateDepthTarget();
+    void DestroyDepthTarget();
+#if WITH_EDITOR
+    void CreateSceneColorTarget();
+    void DestroySceneColorTarget();
+    void DrawEditorViewport(ImGuiID dockspaceId);
+#endif
     void CreateSwapChainTextures(nri::Texture* const* nriTextures, uint32_t count, nri::Format format);
     void UpdateConstantBuffer(uint32_t queuedFrameIndex, const Camera* camera, float shadowProjectionSize);
 

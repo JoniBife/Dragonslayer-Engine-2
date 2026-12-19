@@ -211,6 +211,10 @@ public:
 	NO_DISCARD static Vec2 GetCursorPosition();
 	static void SetCursorPosition(const Vec2& position);
 
+	/* Position relative to the upper left corner of the area the game is rendered to.
+	 * In editor builds this is the editor viewport window, otherwise the same as GetCursorPosition */
+	NO_DISCARD static Vec2 GetGameCursorPosition();
+
 	NO_DISCARD static Vec2 GetCursorDelta();
 	static void SuppressNextCursorDelta();
 

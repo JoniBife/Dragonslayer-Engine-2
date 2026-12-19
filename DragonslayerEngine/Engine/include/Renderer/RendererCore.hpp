@@ -231,7 +231,15 @@ static void NRIFree(void* userArg, void* memory) {
 
 }
 
+// Set while doing an NRI call whose failure is expected and handled by the caller (e.g. swapchain
+// recreation racing a window resize): its error messages are dropped and it does not abort.
+inline bool gNRIExpectFailure = false;
+
 static void NRIMessage(nri::Message messageType, const char* file, uint32_t line, const char* message, void* userArg) {
+
+    if (gNRIExpectFailure && messageType == nri::Message::ERROR) {
+        return;
+    }
 
     char logString[MAX_LOG_LENGTH];
     std::sprintf(logString, "[NRI] %s (%d) : %s\n", file, line, message);
@@ -257,6 +265,9 @@ static void NRIMessage(nri::Message messageType, const char* file, uint32_t line
 }
 
 static void NRIAbortExecution(void* userArg) {
+    if (gNRIExpectFailure) {
+        return;
+    }
     Log::PrintLogsCurrentFrame();
     std::abort();
 }

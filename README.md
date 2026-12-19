@@ -6,7 +6,7 @@ A data-driven C++ game engine, currently in development. The spiritual successor
 This one aims to be a fully fledged game engine, with a focus on performance and ease of use. Here are some of its current features:
 
 - Multi-threaded by default (system's callbacks are always running on multiple threads)
-- Custom Hierarchical Memory Manager with lots of custom allocators (mainly Linear, Freelist and Stack)
+- Custom Hierarchical Memory Management with lots of custom allocators (mainly Linear, Freelist and Stack)
 - Hot-reloading (only on Windows for now)
 - An ECS
 - A GPU-driven renderer

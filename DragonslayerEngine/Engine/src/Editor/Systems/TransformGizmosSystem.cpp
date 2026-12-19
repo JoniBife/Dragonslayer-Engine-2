@@ -64,6 +64,11 @@ void TransformGizmosSystem::Update(ThreadContext& threadContext, Vault& vault) {
         return;
     }
 
+    // The gizmo is drawn inside the viewport window, nothing to draw into when it is closed
+    if (!gEditorViewport.isOpen) {
+        return;
+    }
+
     if (!vault.IsEntityValid(gHierarchySelection.selectedEntity)) {
         return;
     }
@@ -113,7 +118,6 @@ void TransformGizmosSystem::Update(ThreadContext& threadContext, Vault& vault) {
     }
 
     ImGuiIO &io = ImGui::GetIO();
-    ImGuizmo::SetRect(0, 0, io.DisplaySize.x, io.DisplaySize.y);
 
     float viewMatrix[16];
     editorCam.camera.GetView().ToOpenGLFormat(viewMatrix);
@@ -129,7 +133,14 @@ void TransformGizmosSystem::Update(ThreadContext& threadContext, Vault& vault) {
         io.SetAppAcceptingEvents(false);
     }
 
-    if (ImGuizmo::Manipulate(viewMatrix, projectionMatrix, selectedOperation, selectedCoordinateSystem, rotationMatrix, nullptr)) {
+    // Draw the gizmo inside the editor viewport window so it is layered on top of, and clipped to, the rendered scene
+    ImGui::Begin(EDITOR_VIEWPORT_WINDOW_NAME);
+    ImGuizmo::SetDrawlist();
+    ImGuizmo::SetRect(gEditorViewport.x, gEditorViewport.y, gEditorViewport.width, gEditorViewport.height);
+    const bool manipulated = ImGuizmo::Manipulate(viewMatrix, projectionMatrix, selectedOperation, selectedCoordinateSystem, rotationMatrix, nullptr);
+    ImGui::End();
+
+    if (manipulated) {
         float matrixTranslation[3], matrixRotation[3], matrixScale[3];
         ImGuizmo::DecomposeMatrixToComponents(rotationMatrix, matrixTranslation, matrixRotation, matrixScale);
 

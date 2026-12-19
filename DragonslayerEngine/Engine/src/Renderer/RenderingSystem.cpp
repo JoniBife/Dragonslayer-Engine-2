@@ -15,6 +15,7 @@
 #include "Editor/TimeScope.hpp"
 #if WITH_EDITOR
 #include <imgui.h>
+#include "Editor/EditorCamera.hpp"
 #include "Editor/EditorGlobals.hpp"
 #include "Editor/ImGuiSetup.hpp"
 #endif
@@ -33,7 +34,9 @@ constexpr nri::VKBindingOffsets VK_BINDING_OFFSETS = {0, 128, 32, 64}; // see CM
 constexpr uint32 GLOBAL_DESCRIPTOR_SET = 0;
 constexpr uint32 SHADOWS_DESCRIPTOR_SET = 1;
 constexpr float CLEAR_DEPTH = 1.0f;
-constexpr nri::Color32f CLEAR_COLOR = {0.0f, 0.63f, 1.0f };
+// Alpha must be 1: in the editor the scene target is drawn by ImGui, which alpha-blends it
+constexpr nri::Color32f CLEAR_COLOR = {0.0f, 0.63f, 1.0f, 1.0f};
+constexpr nri::Color32f EDITOR_CLEAR_COLOR = {0.0f, 0.0f, 0.0f, 1.0f};
 
 constexpr uint32 CONSTANT_BUFFER = 0;
 constexpr uint32 READBACK_BUFFER = 1;
@@ -92,6 +95,8 @@ constexpr float SHADOW_PROJECTION_SIZE = 150.f;
 constexpr float SHADOW_FAR_PLANE = 100.f;
 
 static uint32 windowWidth, windowHeight;
+// Resolution the scene is rendered at. Matches the window outside the editor, the viewport window inside it
+static uint32 renderWidth, renderHeight;
 
 RenderingSystem::RenderingSystem(const RendererSettings& settings) :
     settings(settings),
@@ -124,6 +129,9 @@ void RenderingSystem::Initialize(ThreadContext& threadContext) {
         InitBuffers();
         InitMemory();
         InitDescriptors();
+#if WITH_EDITOR
+        CreateSceneColorTarget();
+#endif
         UploadGPUData();
         InitQueryPool();
 
@@ -175,6 +183,10 @@ RenderingSystem::~RenderingSystem() {
         }
 
         NRI.DestroyDescriptor(depthAttachment);
+
+#if WITH_EDITOR
+        DestroySceneColorTarget();
+#endif
 
         for (nri::Texture* texture: textures) {
             NRI.DestroyTexture(texture);
@@ -297,6 +309,8 @@ void RenderingSystem::InitDevice() {
 
 void RenderingSystem::InitSwapChain(const Window& window) {
     window.GetSize(windowWidth, windowHeight);
+    renderWidth = windowWidth;
+    renderHeight = windowHeight;
 
     const nri::SwapChainDesc swapChainDesc = {
         .window = CreateNRIWindow(gWindow->GetGLFWWindow()),
@@ -351,8 +365,8 @@ void RenderingSystem::CreateTextures() {
             .type = nri::TextureType::TEXTURE_2D,
             .usage = nri::TextureUsageBits::DEPTH_STENCIL_ATTACHMENT,
             .format = depthFormat,
-            .width = static_cast<nri::Dim_t>(windowWidth),
-            .height = static_cast<nri::Dim_t>(windowHeight),
+            .width = static_cast<nri::Dim_t>(renderWidth),
+            .height = static_cast<nri::Dim_t>(renderHeight),
             .mipNum = 1,
         };
         nri::Texture* texture;
@@ -532,6 +546,14 @@ void RenderingSystem::InitPipelines() {
         pipelines.Add(pipeline);
     }
 
+    // Wireframe
+    /*{
+        rasterizationDesc.fillMode = nri::FillMode::WIREFRAME;
+        NRI_ABORT_ON_FAILURE(NRI.CreateGraphicsPipeline(*device, graphicsPipelineDesc, pipeline));
+        pipelines.Add(pipeline);
+        rasterizationDesc.fillMode = nri::FillMode::SOLID;
+    }*/
+
     // Alpha opaque
     {
         shaderStages[1] = LoadShader(deviceDesc.graphicsAPI, "ForwardDiscard.fs", shaderCodeStorage);
@@ -550,6 +572,8 @@ void RenderingSystem::InitPipelines() {
         outputMergerDesc.depth.write = false;
         colorAttachmentDesc.blendEnabled = true;
         colorAttachmentDesc.colorBlend = {nri::BlendFactor::SRC_ALPHA, nri::BlendFactor::ONE_MINUS_SRC_ALPHA, nri::BlendOp::ADD};
+        // Keep the destination alpha (opaque) so the scene target stays opaque when shown in the editor viewport
+        colorAttachmentDesc.alphaBlend = {nri::BlendFactor::ZERO, nri::BlendFactor::ONE, nri::BlendOp::ADD};
         NRI_ABORT_ON_FAILURE(NRI.CreateGraphicsPipeline(*device, graphicsPipelineDesc, pipeline));
         pipelines.Add(pipeline);
     }
@@ -640,13 +664,13 @@ void RenderingSystem::InitBuffers() {
     buffers.Add(buffer);
 
     // Shared mesh archive: walk all primitives once to compute offsets and totals.
-    MeshSource sources[(uint32)PrimitiveType::Capsule + 1];
+    MeshSource sources[static_cast<uint32>(PrimitiveType::Capsule) + 1];
     GatherMeshSources(sources);
 
     uint32 totalVertices = 0;
     uint32 totalIndices = 0;
     for (uint32 i = 0; i < helper::GetCountOf(sources); ++i) {
-        gMeshDescs[i].baseVertex = (int32)totalVertices;
+        gMeshDescs[i].baseVertex = static_cast<int32>(totalVertices);
         gMeshDescs[i].firstIndex = totalIndices;
         gMeshDescs[i].indexCount = sources[i].indexCount;
         gMeshDescs[i].padding = 0;
@@ -673,7 +697,7 @@ void RenderingSystem::InitBuffers() {
     NRI_ABORT_ON_FAILURE(NRI.CreateBuffer(*device, bufferDesc, buffer));
     buffers.Add(buffer);
 
-    // INSTANCE_BUFFER — persistent DEVICE buffer that the game streamer copies into each frame
+    // INSTANCE_BUFFER - persistent DEVICE buffer that the game streamer copies into each frame
     // via CmdCopyStreamedData. Kept persistent so the SRV is stable (one descriptor-set update
     // at init, not per frame). Read by GenerateDrawCommandsCS and the bindless VS.
     bufferDesc.size = MAX_INSTANCES * sizeof(Instance);
@@ -1069,6 +1093,11 @@ bool RenderingSystem::TryResizeSwapChain() {
         return false;
     }
 
+    // Minimized (or mid-resize to nothing): keep the current swapchain until there is something to draw to
+    if (newWindowWidth == 0 || newWindowHeight == 0) {
+        return false;
+    }
+
     windowWidth = newWindowWidth;
     windowHeight = newWindowHeight;
 
@@ -1094,7 +1123,31 @@ bool RenderingSystem::TryResizeSwapChain() {
         .flags = (settings.enableVSync ? nri::SwapChainBits::VSYNC : nri::SwapChainBits::NONE) | nri::SwapChainBits::ALLOW_TEARING,
         .queuedFrameNum = GetQueuedFrameNum(),
     };
-    NRI_ABORT_ON_FAILURE(NRI.CreateSwapChain(*device, swapChainDesc, swapChain));
+
+    // While the window is being dragged, its size can change between reading it and creating the
+    // swapchain. On X11 the surface extent must match the window exactly, so NRI rejects the stale
+    // size. Re-read the size and retry, without logging or aborting on these expected failures.
+    constexpr uint32 MAX_SWAPCHAIN_CREATE_ATTEMPTS = 16;
+    nri::Result swapChainResult = nri::Result::FAILURE;
+    gNRIExpectFailure = true;
+    for (uint32 attempt = 0; attempt < MAX_SWAPCHAIN_CREATE_ATTEMPTS; ++attempt) {
+        swapChainResult = NRI.CreateSwapChain(*device, swapChainDesc, swapChain);
+        if (swapChainResult == nri::Result::SUCCESS) {
+            break;
+        }
+
+        gWindow->GetSize(newWindowWidth, newWindowHeight);
+        windowWidth = std::max(newWindowWidth, 1u);
+        windowHeight = std::max(newWindowHeight, 1u);
+        swapChainDesc.width = static_cast<uint16>(windowWidth);
+        swapChainDesc.height = static_cast<uint16>(windowHeight);
+    }
+    gNRIExpectFailure = false;
+
+    // Still failing after all the retries: one last attempt with errors reported, which aborts with NRI's message
+    if (swapChainResult != nri::Result::SUCCESS) {
+        NRI_ABORT_ON_FAILURE(NRI.CreateSwapChain(*device, swapChainDesc, swapChain));
+    }
 
     uint32 swapChainTextureNum;
     nri::Texture* const* localSwapChainTextures = NRI.GetSwapChainTextures(*swapChain, swapChainTextureNum);
@@ -1103,43 +1156,116 @@ bool RenderingSystem::TryResizeSwapChain() {
     swapChainTextures.Reset();
     CreateSwapChainTextures(localSwapChainTextures, swapChainTextureNum, swapChainFormat);
 
-    // Recreate depth texture at new resolution
-    NRI.DestroyDescriptor(depthAttachment);
-    NRI.DestroyTexture(textures[DEPTH_TEXTURE]);
-    NRI.FreeMemory(depthTextureMemory);
-
-    {
-        const nri::TextureDesc textureDesc = {
-            .type = nri::TextureType::TEXTURE_2D,
-            .usage = nri::TextureUsageBits::DEPTH_STENCIL_ATTACHMENT,
-            .format = depthFormat,
-            .width = static_cast<nri::Dim_t>(windowWidth),
-            .height = static_cast<nri::Dim_t>(windowHeight),
-            .mipNum = 1,
-        };
-        NRI_ABORT_ON_FAILURE(NRI.CreateTexture(*device, textureDesc, textures[DEPTH_TEXTURE]));
-
-        nri::ResourceGroupDesc resourceGroupDesc = {
-            .memoryLocation = nri::MemoryLocation::DEVICE,
-            .textures = &textures[DEPTH_TEXTURE],
-            .textureNum = 1,
-        };
-        NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, &depthTextureMemory));
-
-        nri::TextureViewDesc textureViewDesc = {textures[DEPTH_TEXTURE], nri::TextureView::DEPTH_STENCIL_ATTACHMENT, depthFormat};
-        NRI_ABORT_ON_FAILURE(NRI.CreateTextureView(textureViewDesc, depthAttachment));
-    }
-
-    // Rebuild the FrameGraph with the new swapchain views + new depth texture/view.
+#if WITH_EDITOR
+    // In the editor the scene resolution follows the viewport window instead, only the swapchain views changed
     if (frameGraph) {
         frameGraph->Invalidate();
         BuildFrameGraph();
         frameGraph->Compile();
     }
+#else
+    ResizeRenderTargets(windowWidth, windowHeight);
+#endif
 
     return true;
 }
 
+
+void RenderingSystem::CreateDepthTarget() {
+    const nri::TextureDesc textureDesc = {
+        .type = nri::TextureType::TEXTURE_2D,
+        .usage = nri::TextureUsageBits::DEPTH_STENCIL_ATTACHMENT,
+        .format = depthFormat,
+        .width = static_cast<nri::Dim_t>(renderWidth),
+        .height = static_cast<nri::Dim_t>(renderHeight),
+        .mipNum = 1,
+    };
+    NRI_ABORT_ON_FAILURE(NRI.CreateTexture(*device, textureDesc, textures[DEPTH_TEXTURE]));
+
+    const nri::ResourceGroupDesc resourceGroupDesc = {
+        .memoryLocation = nri::MemoryLocation::DEVICE,
+        .textures = &textures[DEPTH_TEXTURE],
+        .textureNum = 1,
+    };
+    NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, &depthTextureMemory));
+
+    const nri::TextureViewDesc textureViewDesc = {textures[DEPTH_TEXTURE], nri::TextureView::DEPTH_STENCIL_ATTACHMENT, depthFormat};
+    NRI_ABORT_ON_FAILURE(NRI.CreateTextureView(textureViewDesc, depthAttachment));
+}
+
+void RenderingSystem::DestroyDepthTarget() {
+    NRI.DestroyDescriptor(depthAttachment);
+    NRI.DestroyTexture(textures[DEPTH_TEXTURE]);
+    NRI.FreeMemory(depthTextureMemory);
+    depthAttachment = nullptr;
+    textures[DEPTH_TEXTURE] = nullptr;
+    depthTextureMemory = nullptr;
+}
+
+#if WITH_EDITOR
+void RenderingSystem::CreateSceneColorTarget() {
+    // Same format as the swapchain: the scene shaders already output display-encoded color,
+    // so ImGui can copy it to the backbuffer as is
+    const nri::Format format = swapChainTextures[0].attachmentFormat;
+
+    const nri::TextureDesc textureDesc = {
+        .type = nri::TextureType::TEXTURE_2D,
+        .usage = nri::TextureUsageBits::COLOR_ATTACHMENT | nri::TextureUsageBits::SHADER_RESOURCE,
+        .format = format,
+        .width = static_cast<nri::Dim_t>(renderWidth),
+        .height = static_cast<nri::Dim_t>(renderHeight),
+        .mipNum = 1,
+    };
+    NRI_ABORT_ON_FAILURE(NRI.CreateTexture(*device, textureDesc, sceneColorTexture));
+
+    const nri::ResourceGroupDesc resourceGroupDesc = {
+        .memoryLocation = nri::MemoryLocation::DEVICE,
+        .textures = &sceneColorTexture,
+        .textureNum = 1,
+    };
+    NRI_ABORT_ON_FAILURE(NRI.AllocateAndBindMemory(*device, resourceGroupDesc, &sceneColorMemory));
+
+    nri::TextureViewDesc textureViewDesc = {sceneColorTexture, nri::TextureView::COLOR_ATTACHMENT, format};
+    NRI_ABORT_ON_FAILURE(NRI.CreateTextureView(textureViewDesc, sceneColorAttachment));
+
+    textureViewDesc.type = nri::TextureView::TEXTURE;
+    NRI_ABORT_ON_FAILURE(NRI.CreateTextureView(textureViewDesc, sceneColorShaderResource));
+}
+
+void RenderingSystem::DestroySceneColorTarget() {
+    NRI.DestroyDescriptor(sceneColorShaderResource);
+    NRI.DestroyDescriptor(sceneColorAttachment);
+    NRI.DestroyTexture(sceneColorTexture);
+    NRI.FreeMemory(sceneColorMemory);
+    sceneColorShaderResource = nullptr;
+    sceneColorAttachment = nullptr;
+    sceneColorTexture = nullptr;
+    sceneColorMemory = nullptr;
+}
+#endif
+
+void RenderingSystem::ResizeRenderTargets(uint32 width, uint32 height) {
+
+    renderWidth = width;
+    renderHeight = height;
+
+    // The previous targets may still be in use by frames in flight
+    NRI.QueueWaitIdle(graphicsQueue);
+
+    DestroyDepthTarget();
+    CreateDepthTarget();
+
+#if WITH_EDITOR
+    DestroySceneColorTarget();
+    CreateSceneColorTarget();
+#endif
+
+    if (frameGraph) {
+        frameGraph->Invalidate();
+        BuildFrameGraph();
+        frameGraph->Compile();
+    }
+}
 
 static void CursorMode(GLFWwindow* glfwWindow, int32 mode) {
     if (mode == GLFW_CURSOR_NORMAL) {
@@ -1387,19 +1513,21 @@ void RenderingSystem::CollectInstances(ThreadContext& threadContext, Vault& vaul
 
     if (threadContext.IsMainThread())
     {
-        if (!useGpuDrawGeneration) {
-
+        if (useGpuDrawGeneration)
+        {
             TIME_SCOPE("Renderer_SortInstances");
 
             // Sort by (shaderID, meshID) so the CPU draw path can merge consecutive same-mesh
             // instances within a bucket into a single CmdDrawIndexed (instanceCount = N).
             // GenerateDrawCommandsCS is order-agnostic; the GPU path is unaffected.
             if (instances.GetSize() > 1) {
-                std::sort(instances.GetData(), instances.GetData() + instances.GetSize(),
-                    [](const Instance& a, const Instance& b) {
-                        if (a.shaderID != b.shaderID) return a.shaderID < b.shaderID;
-                        return a.meshID < b.meshID;
-                    });
+                instances.Sort([](const Instance& a, const Instance& b) {
+                    if (a.shaderID != b.shaderID)
+                    {
+                        return a.shaderID < b.shaderID;
+                    }
+                    return a.meshID < b.meshID;
+                });
             }
         }
 
@@ -1565,6 +1693,25 @@ void RenderingSystem::BuildFrameGraph() {
             initialState);
     }
 
+#if WITH_EDITOR
+    // Editor: the scene goes to an offscreen target (recreated on viewport resize) which
+    // the ImGui pass then draws inside the viewport window
+    {
+        const TextureViews views = {
+            .shaderResource = sceneColorShaderResource,
+            .colorAttachment = sceneColorAttachment,
+        };
+        sceneColorHandle = frameGraph->ImportTexture(
+            "SceneColor",
+            sceneColorTexture,
+            views,
+            initialState);
+    }
+    const TextureHandle mainColorHandle = sceneColorHandle;
+#else
+    const TextureHandle mainColorHandle = swapchainHandle;
+#endif
+
     // Shadow map: written by shadow pass, read by main pass. No closing barrier.
     {
         const TextureViews views = {
@@ -1584,7 +1731,7 @@ void RenderingSystem::BuildFrameGraph() {
         .Access(instanceBufferHandle, nri::AccessBits::COPY_DESTINATION, nri::StageBits::COPY)
         .Execute([this](nri::CommandBuffer& commandBuffer, const nri::RenderingDesc&) {
             // CollectInstances(); Currently not working
-            if (instances.GetSize() > 0) {
+            if (shouldRenderScene && instances.GetSize() > 0) {
                 NRI.CmdCopyStreamedData(commandBuffer, *gameStreamer);
             }
         })
@@ -1607,6 +1754,9 @@ void RenderingSystem::BuildFrameGraph() {
         .WritesStorage(indirectArgsBufferHandle)
         .WritesStorage(drawCountBufferHandle)
         .Execute([this](nri::CommandBuffer& commandBuffer, const nri::RenderingDesc&) {
+            if (!shouldRenderScene) {
+                return;
+            }
             RecordBuildDrawCommandsPass(commandBuffer);
         })
         .EndPass();
@@ -1617,6 +1767,9 @@ void RenderingSystem::BuildFrameGraph() {
         .ReadsArgumentBuffer(drawCountBufferHandle)
         .SetDepthAttachment(shadowMapHandle, nri::LoadOp::CLEAR, nri::StoreOp::STORE, CLEAR_DEPTH, 0)
         .Execute([this](nri::CommandBuffer& commandBuffer, const nri::RenderingDesc& renderingDesc) {
+            if (!shouldRenderScene) {
+                return;
+            }
             NRI.CmdBeginRendering(commandBuffer, renderingDesc);
             RecordShadowPassBody(commandBuffer);
             NRI.CmdEndRendering(commandBuffer);
@@ -1628,9 +1781,12 @@ void RenderingSystem::BuildFrameGraph() {
         .ReadsArgumentBuffer(indirectArgsBufferHandle)
         .ReadsArgumentBuffer(drawCountBufferHandle)
         .ReadsTexture(shadowMapHandle) // shadow map sampled in fragment shader via descriptor set
-        .SetColorAttachment(0, swapchainHandle, nri::LoadOp::CLEAR, nri::StoreOp::STORE, CLEAR_COLOR)
+        .SetColorAttachment(0, mainColorHandle, nri::LoadOp::CLEAR, nri::StoreOp::STORE, CLEAR_COLOR)
         .SetDepthAttachment(depthHandle, nri::LoadOp::CLEAR, nri::StoreOp::STORE, CLEAR_DEPTH, 0)
         .Execute([this](nri::CommandBuffer& commandBuffer, const nri::RenderingDesc& renderingDesc) {
+            if (!shouldRenderScene) {
+                return;
+            }
             NRI.CmdBeginRendering(commandBuffer, renderingDesc);
             RecordMainPassBody(commandBuffer);
             NRI.CmdEndRendering(commandBuffer);
@@ -1638,13 +1794,11 @@ void RenderingSystem::BuildFrameGraph() {
         .EndPass();
 
 #if WITH_EDITOR
-    // ImGui draw: writes over the main pass output
     frameGraph->BeginGraphicsPass("ImGuiPass")
-        .SetColorAttachment(0, swapchainHandle, nri::LoadOp::LOAD, nri::StoreOp::STORE)
+        .ReadsTexture(sceneColorHandle) // drawn as an image inside the viewport window
+        .SetColorAttachment(0, swapchainHandle, nri::LoadOp::CLEAR, nri::StoreOp::STORE, EDITOR_CLEAR_COLOR)
         .Execute([this](nri::CommandBuffer& commandBuffer, const nri::RenderingDesc& renderingDesc) {
-
             CmdCopyImguiData(commandBuffer, *imguiStreamer);
-
             NRI.CmdBeginRendering(commandBuffer, renderingDesc);
             // attachmentFormat is the same across the swapchain ring; index 0 is fine.
             CmdDrawImgui(commandBuffer, swapChainTextures[0].attachmentFormat, 1.0f, true);
@@ -1768,10 +1922,10 @@ void RenderingSystem::RecordShadowPassBody(nri::CommandBuffer& commandBuffer) {
 
 void RenderingSystem::RecordMainPassBody(nri::CommandBuffer& commandBuffer) {
 
-    const nri::Viewport viewport = {0.0f, 0.0f, static_cast<float>(windowWidth), static_cast<float>(windowHeight), 0.0f, 1.0f};
+    const nri::Viewport viewport = {0.0f, 0.0f, static_cast<float>(renderWidth), static_cast<float>(renderHeight), 0.0f, 1.0f};
     NRI.CmdSetViewports(commandBuffer, &viewport, 1);
 
-    const nri::Rect scissor = {0, 0, static_cast<nri::Dim_t>(windowWidth), static_cast<nri::Dim_t>(windowHeight)};
+    const nri::Rect scissor = {0, 0, static_cast<nri::Dim_t>(renderWidth), static_cast<nri::Dim_t>(renderHeight)};
     NRI.CmdSetScissors(commandBuffer, &scissor, 1);
 
     NRI.CmdSetPipelineLayout(commandBuffer, nri::BindPoint::GRAPHICS, *pipelineLayout);
@@ -1804,6 +1958,9 @@ void RenderingSystem::RecordMainPassBody(nri::CommandBuffer& commandBuffer) {
     } else {
         CmdDrawInstanceBucket(NRI, commandBuffer, instances, ShaderBucket::Opaque, /*shadowPass=*/false);
     }
+
+    // TODO Wireframe
+
 
     // Transparent
     NRI.CmdSetPipeline(commandBuffer, *pipelines[TRANSPARENT_PIPELINE]);
@@ -1943,7 +2100,7 @@ void RenderingSystem::Update(ThreadContext& threadContext, Vault& vault) {
         }
 #endif
 
-        activeCamera->SetViewportSize(windowWidth, windowHeight);
+        activeCamera->SetViewportSize(renderWidth, renderHeight);
         activeCamera->Update();
 
 #if WITH_EDITOR
@@ -1976,10 +2133,17 @@ void RenderingSystem::Update(ThreadContext& threadContext, Vault& vault) {
         TextureViews swapchainViews = {};
         swapchainViews.colorAttachment = swapChainTexture->colorAttachment;
         frameGraph->SetImport(swapchainHandle, swapChainTexture->texture, swapchainViews);
+
+#if WITH_EDITOR
+        shouldRenderScene = gEditorViewport.isOpen;
+#endif
     }
     threadContext.Sync();
 
-    CollectInstances(threadContext, vault);
+    // Every thread reads the same value (written by the main thread before the sync above)
+    if (shouldRenderScene) {
+        CollectInstances(threadContext, vault);
+    }
 
     frameGraph->RecordPasses(threadContext, perThreadQueuedFrames, descriptorPool, frameContext.queuedFrameIndex, multihreadedRecording);
 
@@ -2039,7 +2203,61 @@ void RenderingSystem::BeginImGuiFrame() {
     }
 
     ImGui::NewFrame();
-    ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+    const ImGuiID dockspaceId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
+
+    DrawEditorViewport(dockspaceId);
+}
+
+void RenderingSystem::DrawEditorViewport(ImGuiID dockspaceId) {
+
+    ImGui::MainMenuBarItem("Window", EDITOR_VIEWPORT_WINDOW_NAME, "", &gEditorViewport.isOpen);
+
+    if (!gEditorViewport.isOpen) {
+        // Nothing shows the scene, so the renderer skips it this frame (see shouldRenderScene)
+        gEditorViewport.isHovered = false;
+        return;
+    }
+
+    // First run (no imgui.ini entry yet): dock into the central node of the dockspace
+    ImGui::SetNextWindowDockID(dockspaceId, ImGuiCond_FirstUseEver);
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.f, 0.f));
+    constexpr ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoCollapse;
+    const bool isVisible = ImGui::Begin(EDITOR_VIEWPORT_WINDOW_NAME, &gEditorViewport.isOpen, windowFlags);
+    ImGui::PopStyleVar();
+
+    if (isVisible) {
+        const ImVec2 available = ImGui::GetContentRegionAvail();
+        const uint32 width = static_cast<uint32>(std::max(available.x, 1.f));
+        const uint32 height = static_cast<uint32>(std::max(available.y, 1.f));
+
+        // Done here, before the image below references the target, so ImGui never draws a destroyed descriptor
+        if (width != renderWidth || height != renderHeight) {
+            ResizeRenderTargets(width, height);
+        }
+
+        const ImVec2 imagePosition = ImGui::GetCursorScreenPos();
+        ImGui::Image(ImTextureRef(static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(sceneColorShaderResource))),
+                     ImVec2(static_cast<float>(width), static_cast<float>(height)));
+
+        // Assigned field by field: rebuilding the whole struct would reset isOpen, which Begin may have just cleared
+        gEditorViewport.x = imagePosition.x;
+        gEditorViewport.y = imagePosition.y;
+        gEditorViewport.width = static_cast<float>(width);
+        gEditorViewport.height = static_cast<float>(height);
+        gEditorViewport.isHovered = ImGui::IsWindowHovered();
+    } else {
+        gEditorViewport.isHovered = false;
+    }
+    ImGui::End();
+
+    // The viewport is an ImGui window, so by default ImGui would swallow all mouse input over it.
+    // Let it through to the game / editor camera while hovering it or while the camera is being controlled
+    // (the cursor may leave the viewport mid-drag)
+    const bool isControllingCamera = gEditorCamera && (gEditorCamera->IsFreeModeEnabled() || gEditorCamera->IsDragModeEnabled());
+    if (gEditorViewport.isHovered || isControllingCamera) {
+        ImGui::SetNextFrameWantCaptureMouse(false);
+    }
 }
 
 #endif

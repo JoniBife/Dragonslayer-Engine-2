@@ -511,6 +511,15 @@ Vec2 Input::GetCursorPosition() {
     return instance->state.cursorPosition;
 }
 
+Vec2 Input::GetGameCursorPosition() {
+    const Vec2 cursorPosition = GetCursorPosition();
+#if WITH_EDITOR
+    return Vec2(cursorPosition.x - gEditorViewport.x, cursorPosition.y - gEditorViewport.y);
+#else
+    return cursorPosition;
+#endif
+}
+
 void Input::SetCursorPosition(const Vec2& position) {
     ASSERT(instance != nullptr);
     RETURN_IF_INPUT_DISABLED()

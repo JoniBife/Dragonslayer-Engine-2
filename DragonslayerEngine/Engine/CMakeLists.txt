@@ -147,6 +147,15 @@ set(NRI_ENABLE_NVAPI ON CACHE BOOL "Enable NVAPI library for D3D" FORCE)
 
 add_subdirectory("libs/NRI")
 
+# NRI builds with -Werror (propagated PUBLIC from NRI_Shared). Newer GCC versions (16+) emit
+# false-positive (maybe-)uninitialized warnings on NRI sources in optimized builds, so keep them as warnings.
+if(DS_GCC)
+    target_compile_options(NRI_Shared INTERFACE
+        -Wno-error=uninitialized
+        -Wno-error=maybe-uninitialized
+    )
+endif()
+
 # ----------------------------------------
 # PhysX Setup as shared lib
 # ----------------------------------------

@@ -477,7 +477,7 @@ void WeaponEditorSystem::Update(ThreadContext& threadContext, Vault& vault) {
     auto& [camera, weaponEditorCameraEntity] = *vault.GetComponents<WeaponEditorCamera>().begin();
 
     const bool pressedDelete = Input::IsKeyPressed(KeyCode::D);
-    const Vec2 cursorPosition = Input::GetCursorPosition();
+    const Vec2 cursorPosition = Input::GetGameCursorPosition();
     const Vec3 rayDirection = camera.camera.DirectionTowardsScreen(cursorPosition);
 
     RayCastHit hit;
